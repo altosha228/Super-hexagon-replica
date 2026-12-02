@@ -24,33 +24,33 @@ public class PlayerController : MonoBehaviour
     void Update()
     {
         float input = 0f;
-
-        // Поддержка и новой Input System (по умолчанию в Unity 6), и классических клавиш
         if (Keyboard.current != null)
         {
-            if (Keyboard.current.leftArrowKey.isPressed || Keyboard.current.aKey.isPressed)
-                input += 1f; // Против часовой стрелки
-            if (Keyboard.current.rightArrowKey.isPressed || Keyboard.current.dKey.isPressed)
-                input -= 1f; // По часовой стрелке
+            if (Keyboard.current.aKey.isPressed || Keyboard.current.leftArrowKey.isPressed)
+                input -= 1f;
+            if (Keyboard.current.dKey.isPressed || Keyboard.current.rightArrowKey.isPressed)
+                input += 1f;
         }
 
-        if (input != 0f)
+        if (Mathf.Abs(input) > 0.001f)
         {
-            float deltaRad = input * moveSpeedDeg * Mathf.Deg2Rad * Time.deltaTime;
-            CurrentAngleRad = NormalizeAngle(CurrentAngleRad + deltaRad);
-            UpdatePlayerTransform();
+            float speedRad = moveSpeedDeg * Mathf.Deg2Rad;
+            CurrentAngleRad = NormalizeAngle(CurrentAngleRad - input * speedRad * Time.deltaTime);
         }
     }
 
-    void UpdatePlayerTransform()
+    void LateUpdate()
     {
-        float x = Mathf.Cos(CurrentAngleRad) * orbitRadius;
-        float y = Mathf.Sin(CurrentAngleRad) * orbitRadius;
-        transform.localPosition = new Vector3(x, y, -0.05f); // Чуть ближе к камере, чем стены
+        UpdatePlayerTransform();
+    }
 
-        // Поворачиваем остриём наружу от центра
-        float angleDeg = CurrentAngleRad * Mathf.Rad2Deg;
-        transform.localRotation = Quaternion.Euler(0f, 0f, angleDeg);
+    public void UpdatePlayerTransform()
+    {
+        float visualR = orbitRadius + GameEffects.CurrentPulseOffset;
+        float x = Mathf.Cos(CurrentAngleRad) * visualR;
+        float y = Mathf.Sin(CurrentAngleRad) * visualR;
+        transform.localPosition = new Vector3(x, y, -0.05f);
+        transform.localRotation = Quaternion.Euler(0f, 0f, CurrentAngleRad * Mathf.Rad2Deg);
     }
 
     void CreateTriangleMesh()
@@ -85,5 +85,11 @@ public class PlayerController : MonoBehaviour
         angle %= twoPi;
         if (angle < 0f) angle += twoPi;
         return angle;
+    }
+
+    public void SetAngle(float newAngleRad)
+    {
+        CurrentAngleRad = NormalizeAngle(newAngleRad);
+        UpdatePlayerTransform();
     }
 }

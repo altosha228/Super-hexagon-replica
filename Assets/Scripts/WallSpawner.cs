@@ -17,6 +17,8 @@ public class WallSpawner : MonoBehaviour
     public float pauseBetweenPatterns = 0.55f; // Пауза после завершения всей серии
 
     public bool IsGameOver { get; private set; }
+    public float ElapsedTime { get; private set; }
+    public event System.Action OnGameOver;
 
     void Start()
     {
@@ -29,6 +31,10 @@ public class WallSpawner : MonoBehaviour
             (Keyboard.current.spaceKey.wasPressedThisFrame || Keyboard.current.rKey.wasPressedThisFrame))
         {
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
+        if (!IsGameOver)
+        {
+            ElapsedTime += Time.deltaTime;
         }
     }
 
@@ -165,5 +171,6 @@ public class WallSpawner : MonoBehaviour
         StopAllCoroutines();
         player.enabled = false;
         Debug.Log("GAME OVER! Нажмите Space или R для перезапуска.");
+        OnGameOver?.Invoke();
     }
 }

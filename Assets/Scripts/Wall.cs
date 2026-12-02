@@ -11,6 +11,7 @@ public class Wall : MonoBehaviour
     private float rOut;
     private float speed;
     private float destroyRadius;
+    private float prevRIn;
 
     private PlayerController player;
     private WallSpawner spawner;
@@ -27,6 +28,7 @@ public class Wall : MonoBehaviour
         destroyRadius = centerOuterRadius;
         player = playerRef;
         spawner = spawnerRef;
+        prevRIn = startRadius;
 
         MeshFilter mf = gameObject.AddComponent<MeshFilter>();
         MeshRenderer mr = gameObject.AddComponent<MeshRenderer>();
@@ -45,23 +47,27 @@ public class Wall : MonoBehaviour
     {
         if (spawner != null && spawner.IsGameOver) return;
 
+        prevRIn = rIn;
         float step = speed * Time.deltaTime;
         rIn -= step;
         rOut -= step;
 
-        // Когда стена уходит внутрь центрального шестиугольника — удаляем её
         if (rOut <= destroyRadius)
         {
             Destroy(gameObject);
             return;
         }
 
-        // Не даём внутреннему краю проваливаться глубже центрального шестиугольника
-        float clampedIn = Mathf.Max(rIn, destroyRadius);
-        UpdateVertices(clampedIn, rOut);
+        float offset = GameEffects.CurrentPulseOffset;
+        float clampedIn = Mathf.Max(rIn + offset, destroyRadius);
+        float visualOut = Mathf.Max(rOut + offset, destroyRadius);
+        UpdateVertices(clampedIn, visualOut);
         mesh.vertices = vertices;
         mesh.RecalculateBounds();
-
+    }
+    void LateUpdate()
+    {
+        if (spawner != null && spawner.IsGameOver) return;
         CheckCollision();
     }
 
@@ -80,14 +86,29 @@ public class Wall : MonoBehaviour
         if (player == null) return;
 
         float playerR = player.orbitRadius;
-        // 1. Проверка попадания в толщину кольца стены
-        if (playerR >= rIn && playerR <= rOut)
+        float pAngle = player.CurrentAngleRad;
+
+        // Проверяем только если игрок находится в угловом секторе этой стены
+        if (pAngle >= a1 && pAngle <= a2)
         {
-            // 2. Проверка попадания в угловой сектор стены
-            float pAngle = player.CurrentAngleRad;
-            if (pAngle >= a1 && pAngle <= a2)
+            // 1. Лобовое столкновение: передняя грань стены только что наехала на радиус игрока
+            if (prevRIn > playerR && rIn <= playerR)
             {
                 spawner.TriggerGameOver();
+                return;
+            }
+
+            // 2. Боковое касание (торец): стена уже проходит мимо игрока — выталкиваем на ближайший край
+            if (rIn <= playerR && rOut >= playerR)
+            {
+                float distToA1 = Mathf.Abs(pAngle - a1);
+                float distToA2 = Mathf.Abs(pAngle - a2);
+                const float edgeMargin = 0.002f;
+
+                if (distToA1 < distToA2)
+                    player.SetAngle(a1 - edgeMargin);
+                else
+                    player.SetAngle(a2 + edgeMargin);
             }
         }
     }
