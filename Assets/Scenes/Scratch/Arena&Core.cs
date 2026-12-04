@@ -11,11 +11,9 @@ public class MeshSandbox : MonoBehaviour
     private MeshFilter coreFillMeshFilter;
     public float rIn = 0.7f;
     public float rOut = 1f;
-    public Transform coreTransform;
+    private Transform coreTransform;
 
     [Header("Sectors")]
-    private MeshFilter sectors_1_mf;
-    private MeshFilter sectors_2_mf;
     public float rIn_sectors = 0f;
     public float rOut_sectors = 30f;
 
@@ -32,17 +30,15 @@ public class MeshSandbox : MonoBehaviour
         
     }
 
-    void SetCoreScale(float scale)
+    public void SetCoreScale(float scale)
     {
         coreTransform.localScale = new Vector3(scale, scale, 1f);
     }
 
     void drawCore()
     {
-        coreMeshFilter = gameObject.AddComponent<MeshFilter>();
+        coreMeshFilter = CreateMeshChild("CoreRing", mat_Foreground);
         coreTransform = coreMeshFilter.transform;
-        MeshRenderer mr = gameObject.AddComponent<MeshRenderer>();
-        mr.material = mat_Foreground;
 
         Vector3[] vertices = new Vector3[24];
         int[] triangles = new int[36];
@@ -81,6 +77,7 @@ public class MeshSandbox : MonoBehaviour
     void drawCoreFill()
     {
         coreFillMeshFilter = CreateMeshChild("CoreFill", mat_Background);
+        coreFillMeshFilter.transform.SetParent(coreTransform, false);
 
         Vector3[] vertices = new Vector3[6];
         float radius = rIn;
@@ -88,7 +85,7 @@ public class MeshSandbox : MonoBehaviour
         for (int i = 0; i < 6; ++i)
         {
             float a = angle * Mathf.Deg2Rad;
-            vertices[i] = new Vector3(Mathf.Cos(a) * radius, Mathf.Sin(a) * radius, -0.01f);
+            vertices[i] = new Vector3(Mathf.Cos(a) * radius, Mathf.Sin(a) * radius, 0.01f);
             angle -= 60;
         }
         int[] triangles = new int[]
@@ -116,10 +113,10 @@ public class MeshSandbox : MonoBehaviour
         {
             float la = leftAngle * Mathf.Deg2Rad;
             float ra = rightAngle * Mathf.Deg2Rad;
-            vertices1[i * 4 + 0] = new Vector3(Mathf.Cos(la) * rIn_sectors, Mathf.Sin(la) * rIn_sectors, -0.1f);
-            vertices1[i * 4 + 1] = new Vector3(Mathf.Cos(la) * rOut_sectors, Mathf.Sin(la) * rOut_sectors, -0.1f);
-            vertices1[i * 4 + 2] = new Vector3(Mathf.Cos(ra) * rOut_sectors, Mathf.Sin(ra) * rOut_sectors, -0.1f);
-            vertices1[i * 4 + 3] = new Vector3(Mathf.Cos(ra) * rIn_sectors, Mathf.Sin(ra) * rIn_sectors, -0.1f);
+            vertices1[i * 4 + 0] = new Vector3(Mathf.Cos(la) * rIn_sectors, Mathf.Sin(la) * rIn_sectors, 0.02f);
+            vertices1[i * 4 + 1] = new Vector3(Mathf.Cos(la) * rOut_sectors, Mathf.Sin(la) * rOut_sectors, 0.02f);
+            vertices1[i * 4 + 2] = new Vector3(Mathf.Cos(ra) * rOut_sectors, Mathf.Sin(ra) * rOut_sectors, 0.02f);
+            vertices1[i * 4 + 3] = new Vector3(Mathf.Cos(ra) * rIn_sectors, Mathf.Sin(ra) * rIn_sectors, 0.02f);
             leftAngle += 120f;
             rightAngle += 120f;
         }
@@ -129,10 +126,10 @@ public class MeshSandbox : MonoBehaviour
         {
             float la = leftAngle * Mathf.Deg2Rad;
             float ra = rightAngle * Mathf.Deg2Rad;
-            vertices2[i * 4 + 0] = new Vector3(Mathf.Cos(la) * rIn_sectors, Mathf.Sin(la) * rIn_sectors, -0.1f);
-            vertices2[i * 4 + 1] = new Vector3(Mathf.Cos(la) * rOut_sectors, Mathf.Sin(la) * rOut_sectors, -0.1f);
-            vertices2[i * 4 + 2] = new Vector3(Mathf.Cos(ra) * rOut_sectors, Mathf.Sin(ra) * rOut_sectors, -0.1f);
-            vertices2[i * 4 + 3] = new Vector3(Mathf.Cos(ra) * rIn_sectors, Mathf.Sin(ra) * rIn_sectors, -0.1f);
+            vertices2[i * 4 + 0] = new Vector3(Mathf.Cos(la) * rIn_sectors, Mathf.Sin(la) * rIn_sectors, 0.03f);
+            vertices2[i * 4 + 1] = new Vector3(Mathf.Cos(la) * rOut_sectors, Mathf.Sin(la) * rOut_sectors, 0.03f);
+            vertices2[i * 4 + 2] = new Vector3(Mathf.Cos(ra) * rOut_sectors, Mathf.Sin(ra) * rOut_sectors, 0.03f);
+            vertices2[i * 4 + 3] = new Vector3(Mathf.Cos(ra) * rIn_sectors, Mathf.Sin(ra) * rIn_sectors, 0.03f);
             leftAngle += 120f;
             rightAngle += 120f;
         }
