@@ -2,8 +2,7 @@ using UnityEngine;
 
 public class Wall_scratch : MonoBehaviour
 {
-    public Material mat;
-    private GameObject wall;
+    const float ANGLE_STEP = 60f;
     private Mesh mesh;
     Vector3[] vertices = new Vector3[4];
     private float core_rOut = 1;
@@ -15,7 +14,7 @@ public class Wall_scratch : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        InitWall(mat, 120, 60, 9, 10);
+        
     }
 
     // Update is called once per frame
@@ -23,7 +22,7 @@ public class Wall_scratch : MonoBehaviour
     {
         if (rOut <= core_rOut)
         {
-            Destroy(wall);
+            Destroy(gameObject);
             return;
         }
 
@@ -34,17 +33,20 @@ public class Wall_scratch : MonoBehaviour
     }
 
 
-    public void InitWall(Material mat, float angleL, float angleR, float rIn, float rOut)
+    public void InitWall(int sector_index, float rIn, float rOut, float speed, Material material)
     {
-        MeshFilter mf = CreateMeshChild("wall", mat);
-        wall = mf.gameObject;
+        MeshFilter mf = gameObject.AddComponent<MeshFilter>();
         mesh = new Mesh();
         mesh.MarkDynamic();
         mf.mesh = mesh;
         MeshRenderer mr = gameObject.AddComponent<MeshRenderer>();
-        mr.material = mat;
+        mr.material = material;
+        this.speed = speed;
         this.rIn = rIn;
         this.rOut = rOut;
+
+        float angleR = sector_index * ANGLE_STEP;
+        float angleL = (sector_index + 1) * ANGLE_STEP;
 
         cosL = Mathf.Cos(angleL * Mathf.Deg2Rad);
         sinL = Mathf.Sin(angleL * Mathf.Deg2Rad);
@@ -65,15 +67,5 @@ public class Wall_scratch : MonoBehaviour
 
         mesh.vertices = vertices;
         mesh.RecalculateBounds();
-    }
-    MeshFilter CreateMeshChild(string objName, Material mat)
-    {
-        GameObject child = new GameObject(objName);
-        child.transform.SetParent(transform, false); // Привязываем к текущему объекту
-
-        MeshFilter mf = child.AddComponent<MeshFilter>();
-        MeshRenderer mr = child.AddComponent<MeshRenderer>();
-        mr.material = mat;
-        return mf;
     }
 }
