@@ -3,6 +3,7 @@ using UnityEngine;
 public class Wall_scratch : MonoBehaviour
 {
     public Material mat;
+    private GameObject wall;
     private Mesh mesh;
     Vector3[] vertices = new Vector3[4];
     private float core_rOut = 1;
@@ -22,7 +23,7 @@ public class Wall_scratch : MonoBehaviour
     {
         if (rOut <= core_rOut)
         {
-            Destroy(gameObject);
+            Destroy(wall);
             return;
         }
 
@@ -35,7 +36,8 @@ public class Wall_scratch : MonoBehaviour
 
     public void InitWall(Material mat, float angleL, float angleR, float rIn, float rOut)
     {
-        MeshFilter mf = gameObject.AddComponent<MeshFilter>();
+        MeshFilter mf = CreateMeshChild("wall", mat);
+        wall = mf.gameObject;
         mesh = new Mesh();
         mesh.MarkDynamic();
         mf.mesh = mesh;
@@ -63,5 +65,15 @@ public class Wall_scratch : MonoBehaviour
 
         mesh.vertices = vertices;
         mesh.RecalculateBounds();
+    }
+    MeshFilter CreateMeshChild(string objName, Material mat)
+    {
+        GameObject child = new GameObject(objName);
+        child.transform.SetParent(transform, false); // Привязываем к текущему объекту
+
+        MeshFilter mf = child.AddComponent<MeshFilter>();
+        MeshRenderer mr = child.AddComponent<MeshRenderer>();
+        mr.material = mat;
+        return mf;
     }
 }
