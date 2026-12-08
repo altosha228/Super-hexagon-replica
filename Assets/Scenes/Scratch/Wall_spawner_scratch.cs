@@ -27,7 +27,7 @@ public class Wall_spawner_scratch : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        pattern_tight_spiral();
+        spawnNextPattern();
     }
 
     // Update is called once per frame
@@ -42,6 +42,26 @@ public class Wall_spawner_scratch : MonoBehaviour
             }
             return;
         }
+
+        distanceUntilNextWave -= base_speed * Time.deltaTime;
+        if (distanceUntilNextWave <= 0f) spawnNextPattern();
+    }
+
+    void spawnNextPattern()
+    {
+        waveMaxROut = base_spawnrange;
+        int patternIndex = Random.Range(0, 5);
+        switch(patternIndex)
+        {
+            case 0: pattern_alternating(); break;
+            case 1: pattern_contradicting_gates(); break;
+            case 2: pattern_double_spiral(); break;
+            case 3: pattern_random_gates(); break;
+            case 4: pattern_tight_spiral(); break;
+        }
+
+        float waveLength = waveMaxROut - base_spawnrange;
+        distanceUntilNextWave += waveLength + waveGap;
     }
 
     void pattern_random_gates()
@@ -129,7 +149,7 @@ public class Wall_spawner_scratch : MonoBehaviour
     {
         int startSector = Random.Range(0, 6);
         int dir = Random.value < 0.5f ? 1 : -1; // По часовой или против
-        int steps = 20;     // От 1 до 1.5 полных оборотов спирали
+        int steps = 13;     // От 1 до 1.5 полных оборотов спирали
         float stepOffset = base_thickness * 2;      // Стык в стык угол в угол
 
         for (int i = 0; i < steps; i++)
@@ -144,11 +164,7 @@ public class Wall_spawner_scratch : MonoBehaviour
         }
     }
 
-    void spawnNextPattern()
-    {
-        waveMaxROut = base_spawnrange;
-        int patternIndex = Random.Range(0, 5);
-    }
+    
 
     void spawnSignleWall(int sector_index, float spawn_radius, float thickness, float speed)
     {

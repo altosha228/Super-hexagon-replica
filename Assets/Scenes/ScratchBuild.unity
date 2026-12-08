@@ -187,7 +187,7 @@ MonoBehaviour:
   IsGameOver: 0
   map: {fileID: 548359074}
   player: {fileID: 548359072}
-  base_spawnrange: 10
+  base_spawnrange: 15
   waveGap: 5
   material: {fileID: 2100000, guid: 8fefa256a2d7e7442a3a8e5473cd5f84, type: 2}
   base_thickness: 0.7
