@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class MeshSandbox : MonoBehaviour
+public class Map : MonoBehaviour
 {
     public Material mat_Foreground;
     public Material mat_Background;

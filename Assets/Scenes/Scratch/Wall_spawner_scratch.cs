@@ -1,10 +1,24 @@
-using Unity.VisualScripting.FullSerializer;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+
 
 public class Wall_spawner_scratch : MonoBehaviour
 {
+    public bool IsGameOver;
+    [Header("ссылки")]
+    public Map map;
+    public Player_scratch player;
+
+
+    [Header("трекинг")]
+    private float waveMaxROut;
+    private float distanceUntilNextWave;
+
     [Header("Spawner preferences")]
-    public float spawn_range = 10f;
+    public float base_spawnrange = 10f;
+    public float waveGap = 5f;
+
 
     [Header("Wall preferences")]
     public Material material;
@@ -13,13 +27,21 @@ public class Wall_spawner_scratch : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        pattern_random_gates();
+        pattern_tight_spiral();
     }
 
     // Update is called once per frame
     void Update()
     {
-        
+        if (IsGameOver)
+        {
+            if (Keyboard.current != null &&
+                (Keyboard.current.spaceKey.wasPressedThisFrame || Keyboard.current.rKey.wasPressedThisFrame))
+            {
+                SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            }
+            return;
+        }
     }
 
     void pattern_random_gates()
@@ -32,7 +54,7 @@ public class Wall_spawner_scratch : MonoBehaviour
             for (int w = 0; w < 6; w++)
             {
                 if (w == freeSector) continue;
-                spawnSignleWall(w, spawn_range + r * gates_space, base_thickness, base_speed);
+                spawnSignleWall(w, base_spawnrange + r * gates_space, base_thickness, base_speed);
             }
         }
     }
@@ -48,7 +70,7 @@ public class Wall_spawner_scratch : MonoBehaviour
             for (int w = 0; w < 6; w++)
             {
                 if (w == freeSector) continue;
-                spawnSignleWall(w, spawn_range + r * gates_space, base_thickness, base_speed);
+                spawnSignleWall(w, base_spawnrange + r * gates_space, base_thickness, base_speed);
             }
         }
     }
@@ -56,25 +78,95 @@ public class Wall_spawner_scratch : MonoBehaviour
     void pattern_alternating()
     {
         int sector = Random.Range(0, 6);
-        int sector_2 = sector + 1;
+        int sector_2 = (sector + 1) % 6;
+        int sector_3 = (sector + 3) % 6;
+        int sector_4 = (sector + 4) % 6;
         for (int s = 0; s < 6; s++)
         {
-            if (s == sector || s == sector_2) continue;
-            spawnSignleWall(s, spawn_range, 30, base_speed);
+            if (s == sector || s == sector_2 || s == sector_3 || s == sector_4) continue;
+            spawnSignleWall(s, base_spawnrange, base_thickness * 24, base_speed);
         }
         float space = base_thickness * 4;
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < 6; i++)
         {
-            // if (i % 2 == 0)
-            // spawnSignleWall(sector)
+            if (i % 2 == 1)
+            {
+                spawnSignleWall(sector, base_spawnrange + i * space, base_thickness, base_speed);
+                spawnSignleWall(sector_3, base_spawnrange + i * space, base_thickness, base_speed);
+            }
+            else
+            {
+                spawnSignleWall(sector_2, base_spawnrange + i * space, base_thickness, base_speed);
+                spawnSignleWall(sector_4, base_spawnrange + i * space, base_thickness, base_speed);
+            }
         }
     }
 
+    void pattern_double_spiral()
+    {
+        int startSector = Random.Range(0, 6);
+        int dir = Random.value < 0.5f ? 1 : -1; // Направление закручивания спирали
+        int steps = Random.Range(4, 7);         // Количество колец (4–6)
+        float space = base_thickness * 3.5f;    // Расстояние между кольцами
+
+        for (int i = 0; i < steps; i++)
+        {
+            // Безопасный модуль на случай отрицательного dir
+            int s1 = ((startSector + i * dir) % 6 + 6) % 6;
+            int s2 = (s1 + 1) % 6;
+            int s3 = (s1 + 3) % 6;
+            int s4 = (s1 + 4) % 6;
+
+            float r = base_spawnrange + i * space;
+
+            spawnSignleWall(s1, r, base_thickness, base_speed);
+            spawnSignleWall(s2, r, base_thickness, base_speed);
+            spawnSignleWall(s3, r, base_thickness, base_speed);
+            spawnSignleWall(s4, r, base_thickness, base_speed);
+        }
+    }
+    void pattern_tight_spiral()
+    {
+        int startSector = Random.Range(0, 6);
+        int dir = Random.value < 0.5f ? 1 : -1; // По часовой или против
+        int steps = 20;     // От 1 до 1.5 полных оборотов спирали
+        float stepOffset = base_thickness * 2;      // Стык в стык угол в угол
+
+        for (int i = 0; i < steps; i++)
+        {
+            int s1 = ((startSector + i * dir) % 6 + 6) % 6;
+            int s2 = (s1 + 3) % 6; // Противоположная ветка спирали
+
+            float r = base_spawnrange + i * stepOffset;
+
+            spawnSignleWall(s1, r, base_thickness * 2, base_speed);
+            spawnSignleWall(s2, r, base_thickness * 2, base_speed);
+        }
+    }
+
+    void spawnNextPattern()
+    {
+        waveMaxROut = base_spawnrange;
+        int patternIndex = Random.Range(0, 5);
+    }
 
     void spawnSignleWall(int sector_index, float spawn_radius, float thickness, float speed)
     {
         GameObject wallObj = new GameObject("wall");
+        wallObj.transform.SetParent(this.transform, false);
         Wall_scratch wall = wallObj.AddComponent<Wall_scratch>();
-        wall.InitWall(sector_index, spawn_radius, spawn_radius + thickness, speed, material);
+
+        float rOut = spawn_radius + thickness;
+        if (rOut > waveMaxROut) waveMaxROut = rOut;
+
+        wall.InitWall(sector_index, spawn_radius, rOut, speed, material, player, map, this);
+    }
+    public void TriggerGameOver()
+    {
+        if (IsGameOver) return;
+        IsGameOver = true;
+        StopAllCoroutines();
+        player.enabled = false;
+        Debug.Log("GAME OVER! Нажмите Space или R для перезапуска.");
     }
 }

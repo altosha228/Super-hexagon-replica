@@ -128,7 +128,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 548359071}
-  - component: {fileID: 548359070}
+  - component: {fileID: 548359074}
   - component: {fileID: 548359072}
   - component: {fileID: 548359073}
   m_Layer: 0
@@ -138,25 +138,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &548359070
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 548359069}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: dd1ef8455be1a604e8915873422a31ab, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::MeshSandbox
-  mat_Foreground: {fileID: 2100000, guid: 8fefa256a2d7e7442a3a8e5473cd5f84, type: 2}
-  mat_Background: {fileID: 2100000, guid: 935b7f6e430ec5e44aa6b6f13ab1d82a, type: 2}
-  mat_BackgroundAlt: {fileID: 2100000, guid: 6f06dbfb8e4ca674ba2b4f4452e62bbb, type: 2}
-  rIn: 0.88
-  rOut: 1
-  rIn_sectors: 0
-  rOut_sectors: 30
 --- !u!4 &548359071
 Transform:
   m_ObjectHideFlags: 0
@@ -200,11 +181,36 @@ MonoBehaviour:
   m_GameObject: {fileID: 548359069}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 82cad5076c0f8ce4b9b1a338c1169958, type: 3}
+  m_Script: {fileID: 11500000, guid: 7e4ce92bebf154e41876e18414b67400, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Wall_scratch
-  mat: {fileID: 2100000, guid: 8fefa256a2d7e7442a3a8e5473cd5f84, type: 2}
-  speed: 5
+  m_EditorClassIdentifier: Assembly-CSharp::Wall_spawner_scratch
+  IsGameOver: 0
+  map: {fileID: 548359074}
+  player: {fileID: 548359072}
+  base_spawnrange: 10
+  waveGap: 5
+  material: {fileID: 2100000, guid: 8fefa256a2d7e7442a3a8e5473cd5f84, type: 2}
+  base_thickness: 0.7
+  base_speed: 8
+--- !u!114 &548359074
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 548359069}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dd1ef8455be1a604e8915873422a31ab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MeshSandbox
+  mat_Foreground: {fileID: 2100000, guid: 8fefa256a2d7e7442a3a8e5473cd5f84, type: 2}
+  mat_Background: {fileID: 2100000, guid: 935b7f6e430ec5e44aa6b6f13ab1d82a, type: 2}
+  mat_BackgroundAlt: {fileID: 2100000, guid: 6f06dbfb8e4ca674ba2b4f4452e62bbb, type: 2}
+  rIn: 0.88
+  rOut: 1
+  rIn_sectors: 0
+  rOut_sectors: 30
 --- !u!1 &1012085861
 GameObject:
   m_ObjectHideFlags: 0
