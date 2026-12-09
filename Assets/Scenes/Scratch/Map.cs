@@ -11,11 +11,12 @@ public class Map : MonoBehaviour
     private MeshFilter coreFillMeshFilter;
     public float rIn = 0.7f;
     public float rOut = 1f;
-    private Transform coreTransform;
+    public float baseCoreScale = 1f;
+    public Transform coreTransform;
 
     [Header("Sectors")]
     public float rIn_sectors = 0f;
-    public float rOut_sectors = 30f;
+    public float rOut_sectors = 60f;
 
 
 
@@ -85,7 +86,7 @@ public class Map : MonoBehaviour
         for (int i = 0; i < 6; ++i)
         {
             float a = angle * Mathf.Deg2Rad;
-            vertices[i] = new Vector3(Mathf.Cos(a) * radius, Mathf.Sin(a) * radius, 0.01f);
+            vertices[i] = new Vector3(Mathf.Cos(a) * radius, Mathf.Sin(a) * radius, 0.005f);
             angle -= 60;
         }
         int[] triangles = new int[]

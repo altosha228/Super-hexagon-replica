@@ -46,6 +46,7 @@ public class Player_scratch : MonoBehaviour
     void drawTriangle()
     {
         GameObject player = new GameObject("player");
+        player.transform.SetParent(transform);
         playerTransform = player.transform;
         MeshFilter mf_visual = CreateMeshChild("playerVisual", mat_Foreground);
         mf_visual.transform.SetParent(playerTransform, false);

@@ -101,23 +101,26 @@ public class Wall_spawner_scratch : MonoBehaviour
         int sector_2 = (sector + 1) % 6;
         int sector_3 = (sector + 3) % 6;
         int sector_4 = (sector + 4) % 6;
+        float stick_thickness = base_thickness * 1.7f;
+        float space = stick_thickness * 2.5f;
+        int steps = 6;
+        float sideLength = (steps - 1) * space + stick_thickness;
         for (int s = 0; s < 6; s++)
         {
             if (s == sector || s == sector_2 || s == sector_3 || s == sector_4) continue;
-            spawnSignleWall(s, base_spawnrange, base_thickness * 24, base_speed);
+            spawnSignleWall(s, base_spawnrange, sideLength, base_speed);
         }
-        float space = base_thickness * 4;
-        for (int i = 0; i < 6; i++)
+        for (int i = 0; i < steps; i++)
         {
             if (i % 2 == 1)
             {
-                spawnSignleWall(sector, base_spawnrange + i * space, base_thickness, base_speed);
-                spawnSignleWall(sector_3, base_spawnrange + i * space, base_thickness, base_speed);
+                spawnSignleWall(sector, base_spawnrange + i * space, stick_thickness, base_speed);
+                spawnSignleWall(sector_3, base_spawnrange + i * space, stick_thickness, base_speed);
             }
             else
             {
-                spawnSignleWall(sector_2, base_spawnrange + i * space, base_thickness, base_speed);
-                spawnSignleWall(sector_4, base_spawnrange + i * space, base_thickness, base_speed);
+                spawnSignleWall(sector_2, base_spawnrange + i * space, stick_thickness, base_speed);
+                spawnSignleWall(sector_4, base_spawnrange + i * space, stick_thickness, base_speed);
             }
         }
     }
@@ -149,8 +152,9 @@ public class Wall_spawner_scratch : MonoBehaviour
     {
         int startSector = Random.Range(0, 6);
         int dir = Random.value < 0.5f ? 1 : -1; // По часовой или против
-        int steps = 13;     // От 1 до 1.5 полных оборотов спирали
-        float stepOffset = base_thickness * 2;      // Стык в стык угол в угол
+        int steps = 11;     // От 1 до 1.5 полных оборотов спирали
+        float stick_thickness = base_thickness * 1.55f;
+        float stepOffset = stick_thickness * 0.98f;      // Стык в стык угол в угол
 
         for (int i = 0; i < steps; i++)
         {
@@ -159,8 +163,8 @@ public class Wall_spawner_scratch : MonoBehaviour
 
             float r = base_spawnrange + i * stepOffset;
 
-            spawnSignleWall(s1, r, base_thickness * 2, base_speed);
-            spawnSignleWall(s2, r, base_thickness * 2, base_speed);
+            spawnSignleWall(s1, r, stick_thickness, base_speed);
+            spawnSignleWall(s2, r, stick_thickness, base_speed);
         }
     }
 
