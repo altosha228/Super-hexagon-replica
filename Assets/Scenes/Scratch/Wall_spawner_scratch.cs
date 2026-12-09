@@ -154,7 +154,7 @@ public class Wall_spawner_scratch : MonoBehaviour
         int startSector = Random.Range(0, 6);
         int dir = Random.value < 0.5f ? 1 : -1; // По часовой или против
         int steps = 11;     // От 1 до 1.5 полных оборотов спирали
-        float stick_thickness = base_thickness * 1.55f;
+        float stick_thickness = base_thickness * 1.75f;
         float stepOffset = stick_thickness * 0.98f;      // Стык в стык угол в угол
 
         for (int i = 0; i < steps; i++)
