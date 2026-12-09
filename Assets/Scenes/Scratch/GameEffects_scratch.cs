@@ -64,7 +64,6 @@ public class GameEffects_scratch : MonoBehaviour
 
         transform.localRotation = Quaternion.Euler(0, 0, currentSpin);
         cameraPivot.transform.localRotation = Quaternion.Euler(currentTilt, 0, 0);
-        map.SetCoreScale(map.baseCoreScale + map.baseCoreScale * currentPulse);
     }
 
     void UpdateSpin()

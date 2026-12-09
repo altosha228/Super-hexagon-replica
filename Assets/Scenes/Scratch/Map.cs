@@ -2,6 +2,10 @@ using UnityEngine;
 
 public class Map : MonoBehaviour
 {
+    [Header("ссылки")]
+    public GameEffects_scratch gameEffects;
+
+
     public Material mat_Foreground;
     public Material mat_Background;
     public Material mat_BackgroundAlt;
@@ -29,6 +33,11 @@ public class Map : MonoBehaviour
     void Update()
     {
         
+    }
+
+    void LateUpdate()
+    {
+        SetCoreScale(baseCoreScale + baseCoreScale * gameEffects.currentPulse);
     }
 
     public void SetCoreScale(float scale)

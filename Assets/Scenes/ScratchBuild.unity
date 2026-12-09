@@ -166,6 +166,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4965db4292cd7504caeb25e55fa1fbad, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Player_scratch
+  gameEffects: {fileID: 548359075}
   mat_Foreground: {fileID: 2100000, guid: 8fefa256a2d7e7442a3a8e5473cd5f84, type: 2}
   side: 0.27
   radius: 1.45
@@ -188,6 +189,7 @@ MonoBehaviour:
   IsGameOver: 0
   map: {fileID: 548359074}
   player: {fileID: 548359072}
+  gameEffects: {fileID: 548359075}
   base_spawnrange: 45
   waveGap: 5
   material: {fileID: 2100000, guid: 8fefa256a2d7e7442a3a8e5473cd5f84, type: 2}
@@ -205,6 +207,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dd1ef8455be1a604e8915873422a31ab, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MeshSandbox
+  gameEffects: {fileID: 548359075}
   mat_Foreground: {fileID: 2100000, guid: 8fefa256a2d7e7442a3a8e5473cd5f84, type: 2}
   mat_Background: {fileID: 2100000, guid: 935b7f6e430ec5e44aa6b6f13ab1d82a, type: 2}
   mat_BackgroundAlt: {fileID: 2100000, guid: 6f06dbfb8e4ca674ba2b4f4452e62bbb, type: 2}
@@ -237,9 +240,9 @@ MonoBehaviour:
   maxTilt: -45
   tiltVelocity: 15
   pulseBPM: 140
-  amplitude: 0.9
+  amplitude: 0.6
   pulseGrowth: 14
-  pulseDecay: 2
+  pulseDecay: 8
   currentPulse: 0
   targetPulse: 0
 --- !u!1 &1012085861

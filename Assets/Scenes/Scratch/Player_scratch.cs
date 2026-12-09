@@ -6,16 +6,23 @@ using UnityEngine.InputSystem;
 
 public class Player_scratch : MonoBehaviour
 {
+    [Header("ссылки")]
+    public GameEffects_scratch gameEffects;
+
+
+
     public Material mat_Foreground;
     public float side = 1f;
     public float radius = 1f;
     public float angle = 0f;
     private Transform playerTransform;
     private Transform playerVisualTransform;
+    private MeshFilter mf_visual;
 
     [Header("decorations")]
     public float maxTilt = 30f;
     private float currentTilt;
+    public float CurrentTilt => currentTilt;
     public float tiltSpeed = 75f;
 
     [Header("Controls")]
@@ -23,7 +30,7 @@ public class Player_scratch : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        drawTriangle();
+        InitPlayer();
     }
 
     // Update is called once per frame
@@ -41,30 +48,38 @@ public class Player_scratch : MonoBehaviour
         float targetTilt = direction * maxTilt;
         currentTilt = Mathf.Lerp(currentTilt, targetTilt, Time.deltaTime * tiltSpeed);
         playerVisualTransform.localRotation = Quaternion.Euler(0, 0, currentTilt);
+
+        float visualRadius = radius + gameEffects.currentPulse;   
+        drawTriangle(visualRadius);
     }
 
-    void drawTriangle()
+    void InitPlayer()
     {
         GameObject player = new GameObject("player");
         player.transform.SetParent(transform);
         playerTransform = player.transform;
-        MeshFilter mf_visual = CreateMeshChild("playerVisual", mat_Foreground);
+        mf_visual = CreateMeshChild("playerVisual", mat_Foreground);
         mf_visual.transform.SetParent(playerTransform, false);
-        mf_visual.transform.localPosition = new Vector3(radius, 0, 0);
         playerVisualTransform = mf_visual.transform;
-        Vector3[] vertices = new Vector3[]
-        {
-            new Vector3(- side * 0.866f, side / 2, 0),        //0
-            new Vector3(0, 0, 0),                        //1
-            new Vector3(- side * 0.866f, 0 - side / 2, 0)     //2
-        };
+        drawTriangle(1f);
         int[] triangles = new int[]
         {
             0, 1, 2  
         };
-        mf_visual.mesh.vertices = vertices;
         mf_visual.mesh.triangles = triangles;
         mf_visual.mesh.RecalculateNormals();
+    }
+
+    void drawTriangle(float radius)
+    {
+        Vector3[] vertices = new Vector3[]
+        {
+            new Vector3(- side * 0.866f, side / 2, 0),        //0
+            new Vector3(0, 0, 0),                         //1
+            new Vector3(- side * 0.866f, 0 - side / 2, 0)     //2
+        };
+        mf_visual.mesh.vertices = vertices;
+        mf_visual.transform.localPosition = new Vector3(radius, 0, 0);
     }
     MeshFilter CreateMeshChild(string objName, Material mat)
     {

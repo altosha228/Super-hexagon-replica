@@ -9,6 +9,7 @@ public class Wall_spawner_scratch : MonoBehaviour
     [Header("ссылки")]
     public Map map;
     public Player_scratch player;
+    public GameEffects_scratch gameEffects;
 
 
     [Header("трекинг")]
@@ -179,7 +180,7 @@ public class Wall_spawner_scratch : MonoBehaviour
         float rOut = spawn_radius + thickness;
         if (rOut > waveMaxROut) waveMaxROut = rOut;
 
-        wall.InitWall(sector_index, spawn_radius, rOut, speed, material, player, map, this);
+        wall.InitWall(sector_index, spawn_radius, rOut, speed, material, player, map, this, gameEffects);
     }
     public void TriggerGameOver()
     {
