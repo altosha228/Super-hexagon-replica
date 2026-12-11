@@ -300,7 +300,7 @@ MonoBehaviour:
   amplitude: 0.65
   beatSensitivity: 1.22
   pulseGrowth: 40
-  pulseDecay: 6
+  pulseDecay: 4.5
   minBeatInterval: 0.2
   currentPulse: 0
 --- !u!114 &548359078
@@ -344,6 +344,10 @@ MonoBehaviour:
   maxTilt: 30
   tiltSpeed: 45
   speed: 435
+  deathDuration: 1.5
+  waveCount: 8
+  waveMaxScale: 3.7
+  waveThickness: 0.09
 --- !u!1 &1012085861
 GameObject:
   m_ObjectHideFlags: 0

@@ -2,7 +2,6 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
-
 public class Wall_spawner : MonoBehaviour
 {
     public bool IsGameOver;
@@ -10,7 +9,6 @@ public class Wall_spawner : MonoBehaviour
     public Map map;
     public Player player;
     public GameEffects gameEffects;
-
 
     [Header("трекинг")]
     private float waveMaxROut;
@@ -20,18 +18,16 @@ public class Wall_spawner : MonoBehaviour
     public float base_spawnrange = 30f;
     public float waveGap = 5f;
 
-
     [Header("Wall preferences")]
     public Material material;
     public float base_thickness = 1f;
     public float base_speed = 8f;
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
+
     void Start()
     {
         spawnNextPattern();
     }
 
-    // Update is called once per frame
     void Update()
     {
         if (IsGameOver)
@@ -52,7 +48,7 @@ public class Wall_spawner : MonoBehaviour
     {
         waveMaxROut = base_spawnrange;
         int patternIndex = Random.Range(0, 5);
-        switch(patternIndex)
+        switch (patternIndex)
         {
             case 0: pattern_alternating(); break;
             case 1: pattern_contradicting_gates(); break;
@@ -129,13 +125,12 @@ public class Wall_spawner : MonoBehaviour
     void pattern_double_spiral()
     {
         int startSector = Random.Range(0, 6);
-        int dir = Random.value < 0.5f ? 1 : -1; // Направление закручивания спирали
-        int steps = Random.Range(4, 7);         // Количество колец (4–6)
-        float space = base_thickness * 3.5f;    // Расстояние между кольцами
+        int dir = Random.value < 0.5f ? 1 : -1;
+        int steps = Random.Range(4, 7);
+        float space = base_thickness * 3.5f;
 
         for (int i = 0; i < steps; i++)
         {
-            // Безопасный модуль на случай отрицательного dir
             int s1 = ((startSector + i * dir) % 6 + 6) % 6;
             int s2 = (s1 + 1) % 6;
             int s3 = (s1 + 3) % 6;
@@ -149,18 +144,19 @@ public class Wall_spawner : MonoBehaviour
             spawnSignleWall(s4, r, base_thickness, base_speed);
         }
     }
+
     void pattern_tight_spiral()
     {
         int startSector = Random.Range(0, 6);
-        int dir = Random.value < 0.5f ? 1 : -1; // По часовой или против
-        int steps = 11;     // От 1 до 1.5 полных оборотов спирали
+        int dir = Random.value < 0.5f ? 1 : -1;
+        int steps = 11;
         float stick_thickness = base_thickness * 1.75f;
-        float stepOffset = stick_thickness * 0.98f;      // Стык в стык угол в угол
+        float stepOffset = stick_thickness * 0.98f;
 
         for (int i = 0; i < steps; i++)
         {
             int s1 = ((startSector + i * dir) % 6 + 6) % 6;
-            int s2 = (s1 + 3) % 6; // Противоположная ветка спирали
+            int s2 = (s1 + 3) % 6;
 
             float r = base_spawnrange + i * stepOffset;
 
@@ -168,8 +164,6 @@ public class Wall_spawner : MonoBehaviour
             spawnSignleWall(s2, r, stick_thickness, base_speed);
         }
     }
-
-    
 
     void spawnSignleWall(int sector_index, float spawn_radius, float thickness, float speed)
     {
@@ -182,12 +176,14 @@ public class Wall_spawner : MonoBehaviour
 
         wall.InitWall(sector_index, spawn_radius, rOut, speed, material, player, map, this, gameEffects);
     }
+
     public void TriggerGameOver()
     {
         if (IsGameOver) return;
         IsGameOver = true;
         StopAllCoroutines();
-        player.enabled = false;
+        if (player != null)
+            player.PlayDeathAnimation();
         Debug.Log("GAME OVER! Нажмите Space или R для перезапуска.");
     }
 }
