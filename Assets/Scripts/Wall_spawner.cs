@@ -3,13 +3,13 @@ using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
 
-public class Wall_spawner_scratch : MonoBehaviour
+public class Wall_spawner : MonoBehaviour
 {
     public bool IsGameOver;
     [Header("ссылки")]
     public Map map;
-    public Player_scratch player;
-    public GameEffects_scratch gameEffects;
+    public Player player;
+    public GameEffects gameEffects;
 
 
     [Header("трекинг")]
@@ -17,7 +17,7 @@ public class Wall_spawner_scratch : MonoBehaviour
     private float distanceUntilNextWave;
 
     [Header("Spawner preferences")]
-    public float base_spawnrange = 10f;
+    public float base_spawnrange = 30f;
     public float waveGap = 5f;
 
 
@@ -175,7 +175,7 @@ public class Wall_spawner_scratch : MonoBehaviour
     {
         GameObject wallObj = new GameObject("wall");
         wallObj.transform.SetParent(this.transform, false);
-        Wall_scratch wall = wallObj.AddComponent<Wall_scratch>();
+        Wall wall = wallObj.AddComponent<Wall>();
 
         float rOut = spawn_radius + thickness;
         if (rOut > waveMaxROut) waveMaxROut = rOut;

@@ -3,7 +3,7 @@ using UnityEngine;
 public class Map : MonoBehaviour
 {
     [Header("ссылки")]
-    public GameEffects_scratch gameEffects;
+    public GameEffects gameEffects;
 
 
     public Material mat_Foreground;

@@ -1,144 +1,168 @@
-using System;
 using UnityEngine;
 
 public class GameEffects : MonoBehaviour
 {
-    [Header("Ссылки")]
+    [Header("ссылки")]
+    public Wall_spawner spawner;
+    public Map map;
     public Transform cameraPivot;
-    public Transform worldRoot; // Сюда перетащить GameManager
-    public ArenaGenerator arena;
-    public WallSpawner spawner;
-    public AudioSource musicSource;
-    public PlayerController player;
+    public AudioSource audioSource;
 
-    [Header("Вращение арены")]
-    public float rotationSpeed = 65f;
-    public float minReverseInterval = 2.5f;
-    public float maxReverseInterval = 5.0f;
+    public float minReverseTime = 6f;
+    public float maxReverseTime = 18f;
 
-    [Header("3D-наклон камеры")]
-    public float baseTiltAngle = 22f;
-    public float tiltAmplitude = 18f;
-    public float minTiltSpeed = 12f;   // Минимальная скорость наклона (град/сек)
-    public float maxTiltSpeed = 45f;   // Максимальная скорость наклона (град/сек)
-
-    private float currentTiltX;
-    private float targetTiltX;
-    private float currentTiltSpeed;
-    private float tiltChangeTimer;
-
-    public static float CurrentPulseOffset { get; private set; }
-
-    [Header("Пульсация под ритм")]
-    public float fallbackBpm = 140f;
-    public float pulseOffsetStrength = 0.25f; // Сдвиг наружу в юнитах (можно крутить смело)
-    public float attackSpeed = 35f;
-    public float releaseSpeed = 8f;
-
-    void OnDisable()
-    {
-        CurrentPulseOffset = 0f;
-    }
-
-    private float currentBeat;
-    private float lastPhase;
-
-    private float currentZAngle;
-    private int rotationDir = 1;
+    [Header("кручение")]
+    private float currentSpin;
     private float reverseTimer;
-    private float[] spectrum = new float[64];
+    private float spinDir;
+    private float currentSpinSpeed;
+    public float maxSpinSpeed = 100f;
+    public float minSpinSpeed = 35f;
+
+    [Header("наклон")]
+    private float tilt_reverseTimer;
+    public float minTilt = -45f;
+    public float maxTilt = 0f;
+    public float tiltVelocity = 15f;
+    private float currentTilt;
+    private float targetTilt;
+
+    [Header("Авто-пульс")]
+    public float amplitude = 0.65f;          // Максимальный сдвиг стен на ударе
+    [Range(1.05f, 1.6f)]
+    public float beatSensitivity = 1.22f;    // Чувствительность (1.15 — ловит всё, 1.35 — только жирные бочки)
+    public float pulseGrowth = 40f;          // Скорость рывка наружу
+    public float pulseDecay = 6f;           // Скорость сдувания после удара
+    public float minBeatInterval = 0.2f;    // Защита от двойного срабатывания на одном ударе (до ~400 BPM)
+    [HideInInspector] public float currentPulse;
+
+    private readonly float[] spectrum = new float[1024];
+    private float slowBass;
+    private float prevKickEnergy;
+    private float targetPulse;
+    private float beatCooldown;
+    private bool isInitialized;
 
     void Start()
     {
-        ResetReverseTimer();
-        currentTiltX = targetTiltX = baseTiltAngle;
-        currentTiltSpeed = minTiltSpeed;
+        if (audioSource == null)
+            audioSource = GetComponent<AudioSource>();
+
+        if (audioSource != null && audioSource.clip != null)
+        {
+            audioSource.time = Random.Range(0f, Mathf.Max(0f, audioSource.clip.length - 0.1f));
+            if (!audioSource.isPlaying)
+                audioSource.Play();
+        }
+
+        spinDir = 1;
+        tilt_reverseTimer = 10f;
+        currentTilt = -25f;
+        targetTilt = -25f;
     }
 
     void Update()
     {
-        // 1. Наклон камеры только назад по оси X (перспектива всегда смотрит вверх экрана)
-        if (cameraPivot != null)
+        if (spawner != null && spawner.IsGameOver)
         {
-            if (spawner != null && spawner.IsGameOver)
-            {
-                targetTiltX = baseTiltAngle;
-                currentTiltSpeed = maxTiltSpeed;
-            }
-            else
-            {
-                tiltChangeTimer -= Time.deltaTime;
-                if (tiltChangeTimer <= 0f)
-                {
-                    targetTiltX = baseTiltAngle - UnityEngine.Random.Range(0f, tiltAmplitude);
-                    currentTiltSpeed = UnityEngine.Random.Range(minTiltSpeed, maxTiltSpeed);
-                    tiltChangeTimer = UnityEngine.Random.Range(1.5f, 4.0f);
-                }
-            }
+            if (audioSource != null && audioSource.isPlaying)
+                audioSource.Stop();
 
-            currentTiltX = Mathf.MoveTowards(currentTiltX, targetTiltX, currentTiltSpeed * Time.deltaTime);
-            cameraPivot.localRotation = Quaternion.Euler(currentTiltX, 0f, 0f);
+            currentPulse = Mathf.Lerp(currentPulse, 0f, Time.deltaTime * pulseDecay);
+            return;
         }
 
-        // 2. Вращение самой арены вместе с игроком по оси Z
-        if (worldRoot != null)
-        {
-            if (spawner != null && spawner.IsGameOver)
-            {
-                currentZAngle += rotationSpeed * 0.25f * rotationDir * Time.deltaTime;
-            }
-            else
-            {
-                reverseTimer -= Time.deltaTime;
-                if (reverseTimer <= 0f)
-                {
-                    rotationDir *= -1;
-                    ResetReverseTimer();
-                }
-                currentZAngle += rotationSpeed * rotationDir * Time.deltaTime;
-            }
+        UpdateSpin();
+        UpdateTilt();
+        UpdateAutoAudioPulse();
 
-            worldRoot.localRotation = Quaternion.Euler(0f, 0f, currentZAngle);
-        }
-
-
-        // 3. Упругая пульсация: быстрая атака и плавный спад
-        float targetBeat = (spawner != null && spawner.IsGameOver) ? 0f : GetBeatTarget();
-        float speed = (targetBeat > currentBeat) ? attackSpeed : releaseSpeed;
-        currentBeat = Mathf.MoveTowards(currentBeat, targetBeat, speed * Time.deltaTime);
-
-        CurrentPulseOffset = currentBeat * pulseOffsetStrength;
-
-        if (worldRoot != null)
-        {
-            worldRoot.localScale = Vector3.one;
-        }
-
-        if (arena != null && arena.centerOuterRadius > 0f)
-        {
-            float centerScale = (arena.centerOuterRadius + CurrentPulseOffset) / arena.centerOuterRadius;
-            arena.SetCenterScale(centerScale);
-        }
+        transform.localRotation = Quaternion.Euler(0, 0, currentSpin);
+        cameraPivot.transform.localRotation = Quaternion.Euler(currentTilt, 0, 0);
     }
 
-    float GetBeatTarget()
+    void UpdateSpin()
     {
-        if (musicSource != null && musicSource.isPlaying)
+        reverseTimer -= Time.deltaTime;
+        if (reverseTimer <= 0)
         {
-            musicSource.GetSpectrumData(spectrum, 0, FFTWindow.BlackmanHarris);
-            float bass = (spectrum[0] + spectrum[1] + spectrum[2]) * 4f;
-            return Mathf.Clamp01(bass);
+            spinDir = -spinDir;
+            currentSpinSpeed = Random.Range(minSpinSpeed, maxSpinSpeed) * spinDir;
+            reverseTimer = Random.Range(minReverseTime, maxReverseTime);
         }
-
-        float beatsPerSec = fallbackBpm / 60f;
-        float phase = (Time.time * beatsPerSec) % 1f;
-
-        // Первые 12% такта держим пик (чтобы атака успела дойти до 1.0), остальное время — возврат к 0
-        return (phase < 0.12f) ? 1f : 0f;
+        currentSpin = Mathf.Repeat(currentSpin + currentSpinSpeed * Time.deltaTime, 360f);
     }
 
-    void ResetReverseTimer()
+    void UpdateTilt()
     {
-        reverseTimer = UnityEngine.Random.Range(minReverseInterval, maxReverseInterval);
+        tilt_reverseTimer -= Time.deltaTime;
+        if (tilt_reverseTimer <= 0)
+        {
+            tilt_reverseTimer = Random.Range(minReverseTime, maxReverseTime);
+            targetTilt = Random.Range(minTilt, maxTilt);
+        }
+        currentTilt = Mathf.MoveTowards(currentTilt, targetTilt, tiltVelocity * Time.deltaTime);
+    }
+
+    void UpdateAutoAudioPulse()
+    {
+        if (audioSource == null || !audioSource.isPlaying)
+        {
+            isInitialized = false;
+            currentPulse = Mathf.Lerp(currentPulse, 0f, Time.deltaTime * pulseDecay);
+            return;
+        }
+
+        beatCooldown -= Time.deltaTime;
+        audioSource.GetSpectrumData(spectrum, 0, FFTWindow.BlackmanHarris);
+
+        // Берём диапазон 45–120 Гц: чистая бочка без вокала и без саб-гула
+        float hzPerBin = (AudioSettings.outputSampleRate * 0.5f) / spectrum.Length;
+        int startBin = Mathf.Clamp(Mathf.FloorToInt(45f / hzPerBin), 1, spectrum.Length - 1);
+        int endBin = Mathf.Clamp(Mathf.CeilToInt(120f / hzPerBin), startBin, spectrum.Length - 1);
+
+        float kickEnergy = 0f;
+        for (int i = startBin; i <= endBin; i++)
+        {
+            kickEnergy += spectrum[i];
+        }
+        kickEnergy /= (endBin - startBin + 1);
+
+        if (!isInitialized)
+        {
+            slowBass = kickEnergy;
+            prevKickEnergy = kickEnergy;
+            isInitialized = true;
+            return;
+        }
+
+        // Автоматический уровень фона под текущий кусок песни
+        slowBass = Mathf.Lerp(slowBass, kickEnergy, Time.deltaTime * 4f);
+
+        // Ловим момент, когда энергия бочки резко пробивает текущий фон вверх
+        bool isRising = kickEnergy > prevKickEnergy;
+        bool isAboveFloor = kickEnergy > 0.0015f;
+        float ratio = (slowBass > 0.0001f) ? (kickEnergy / slowBass) : 0f;
+
+        if (beatCooldown <= 0f && isRising && isAboveFloor && ratio >= beatSensitivity)
+        {
+            // Защёлкиваем цель: обычные кики бьют на 75–90%, мощные дропы — на все 100%
+            float strength = Mathf.Clamp(ratio / (beatSensitivity * 1.35f), 0.75f, 1.0f);
+            targetPulse = amplitude * strength;
+            beatCooldown = minBeatInterval;
+        }
+
+        prevKickEnergy = kickEnergy;
+
+        // Огибающая с защёлкой: гарантированно долетает до пика, потом сдувается
+        if (targetPulse > 0f)
+        {
+            currentPulse = Mathf.Lerp(currentPulse, targetPulse, Time.deltaTime * pulseGrowth);
+            if (currentPulse >= targetPulse * 0.92f)
+                targetPulse = 0f;
+        }
+        else
+        {
+            currentPulse = Mathf.Lerp(currentPulse, 0f, Time.deltaTime * pulseDecay);
+        }
     }
 }

@@ -4,16 +4,16 @@ using UnityEngine.InputSystem;
 
 
 
-public class Player_scratch : MonoBehaviour
+public class Player : MonoBehaviour
 {
     [Header("ссылки")]
-    public GameEffects_scratch gameEffects;
+    public GameEffects gameEffects;
 
 
 
     public Material mat_Foreground;
-    public float side = 1f;
-    public float radius = 1f;
+    public float side = 0.24f;
+    public float radius = 1.4f;
     public float angle = 0f;
     private Transform playerTransform;
     private Transform playerVisualTransform;
@@ -23,10 +23,10 @@ public class Player_scratch : MonoBehaviour
     public float maxTilt = 30f;
     private float currentTilt;
     public float CurrentTilt => currentTilt;
-    public float tiltSpeed = 75f;
+    public float tiltSpeed = 45f;
 
     [Header("Controls")]
-    public float speed = 375f;
+    public float speed = 435f;
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
