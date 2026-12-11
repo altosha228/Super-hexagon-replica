@@ -129,9 +129,9 @@ GameObject:
   m_Component:
   - component: {fileID: 548359071}
   - component: {fileID: 548359074}
-  - component: {fileID: 548359072}
-  - component: {fileID: 548359073}
-  - component: {fileID: 548359075}
+  - component: {fileID: 548359079}
+  - component: {fileID: 548359078}
+  - component: {fileID: 548359077}
   - component: {fileID: 548359076}
   m_Layer: 0
   m_Name: Game
@@ -155,47 +155,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &548359072
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 548359069}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4965db4292cd7504caeb25e55fa1fbad, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Player_scratch
-  gameEffects: {fileID: 548359075}
-  mat_Foreground: {fileID: 2100000, guid: 8fefa256a2d7e7442a3a8e5473cd5f84, type: 2}
-  side: 0.27
-  radius: 1.45
-  angle: 0
-  maxTilt: 30
-  tiltSpeed: 15
-  speed: 410
---- !u!114 &548359073
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 548359069}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7e4ce92bebf154e41876e18414b67400, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Wall_spawner_scratch
-  IsGameOver: 0
-  map: {fileID: 548359074}
-  player: {fileID: 548359072}
-  gameEffects: {fileID: 548359075}
-  base_spawnrange: 45
-  waveGap: 5
-  material: {fileID: 2100000, guid: 8fefa256a2d7e7442a3a8e5473cd5f84, type: 2}
-  base_thickness: 0.85
-  base_speed: 8
 --- !u!114 &548359074
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -208,7 +167,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dd1ef8455be1a604e8915873422a31ab, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MeshSandbox
-  gameEffects: {fileID: 548359075}
+  gameEffects: {fileID: 548359077}
   mat_Foreground: {fileID: 2100000, guid: 8fefa256a2d7e7442a3a8e5473cd5f84, type: 2}
   mat_Background: {fileID: 2100000, guid: 935b7f6e430ec5e44aa6b6f13ab1d82a, type: 2}
   mat_BackgroundAlt: {fileID: 2100000, guid: 6f06dbfb8e4ca674ba2b4f4452e62bbb, type: 2}
@@ -218,35 +177,6 @@ MonoBehaviour:
   coreTransform: {fileID: 0}
   rIn_sectors: 0
   rOut_sectors: 60
---- !u!114 &548359075
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 548359069}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 40a7a90f39964b641ac460038ee56487, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::GameEffects_scratch
-  spawner: {fileID: 548359073}
-  map: {fileID: 548359074}
-  cameraPivot: {fileID: 2007752183}
-  audioSource: {fileID: 548359076}
-  minReverseTime: 3
-  maxReverseTime: 10
-  maxSpinSpeed: 120
-  minSpinSpeed: 70
-  minTilt: 0
-  maxTilt: -45
-  tiltVelocity: 15
-  amplitude: 0.6
-  beatSensitivity: 1.202
-  pulseGrowth: 38
-  pulseDecay: 8.66
-  minBeatInterval: 0.22
-  currentPulse: 0
 --- !u!82 &548359076
 AudioSource:
   m_ObjectHideFlags: 0
@@ -344,6 +274,76 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+--- !u!114 &548359077
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 548359069}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5295375b879307d469e700efdd914551, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GameEffects
+  spawner: {fileID: 548359078}
+  map: {fileID: 548359074}
+  cameraPivot: {fileID: 2007752183}
+  audioSource: {fileID: 548359076}
+  minReverseTime: 6
+  maxReverseTime: 18
+  maxSpinSpeed: 100
+  minSpinSpeed: 30
+  minTilt: -45
+  maxTilt: 0
+  tiltVelocity: 15
+  amplitude: 0.65
+  beatSensitivity: 1.22
+  pulseGrowth: 40
+  pulseDecay: 6
+  minBeatInterval: 0.2
+  currentPulse: 0
+--- !u!114 &548359078
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 548359069}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 91c263a1e490f454aa3a88e6f2b6846c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Wall_spawner
+  IsGameOver: 0
+  map: {fileID: 548359074}
+  player: {fileID: 548359079}
+  gameEffects: {fileID: 548359077}
+  base_spawnrange: 30
+  waveGap: 5
+  material: {fileID: 2100000, guid: 8fefa256a2d7e7442a3a8e5473cd5f84, type: 2}
+  base_thickness: 1
+  base_speed: 8
+--- !u!114 &548359079
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 548359069}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 761f8dae4ed1b2443bd6016efddc3583, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Player
+  gameEffects: {fileID: 548359077}
+  mat_Foreground: {fileID: 2100000, guid: 8fefa256a2d7e7442a3a8e5473cd5f84, type: 2}
+  side: 0.25
+  radius: 1.4
+  angle: 0
+  maxTilt: 30
+  tiltSpeed: 45
+  speed: 435
 --- !u!1 &1012085861
 GameObject:
   m_ObjectHideFlags: 0
