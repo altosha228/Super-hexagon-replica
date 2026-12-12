@@ -6,6 +6,7 @@ public class Player : MonoBehaviour
 {
     [Header("ссылки")]
     public GameEffects gameEffects;
+    public Wall_spawner spawner;
 
     public Material mat_Foreground;
     public float side = 0.24f;
@@ -29,11 +30,16 @@ public class Player : MonoBehaviour
     public int waveCount = 8;
     public float waveMaxScale = 3.7f;
     public float waveThickness = 0.09f;
-
     private bool isDead;
+
+    [Header("Idle params")]
+    public float radius_Idle = 5.73f;
+    public float revert_speed = 10f;
+    private float baseRadius;
 
     void Start()
     {
+        baseRadius = radius;
         InitPlayer();
     }
 
@@ -42,8 +48,8 @@ public class Player : MonoBehaviour
         if (isDead || Keyboard.current == null) return;
 
         float direction = 0f;
-        if (Keyboard.current.leftArrowKey.isPressed) direction += 1f;
-        if (Keyboard.current.rightArrowKey.isPressed) direction += -1f;
+        if (Keyboard.current.leftArrowKey.isPressed || Keyboard.current.aKey.isPressed) direction += 1f;
+        if (Keyboard.current.rightArrowKey.isPressed || Keyboard.current.dKey.isPressed) direction += -1f;
 
         angle += direction * speed * Time.deltaTime;
 
@@ -53,13 +59,38 @@ public class Player : MonoBehaviour
 
     void LateUpdate()
     {
+        float pulse = (gameEffects != null) ? gameEffects.currentPulse : 0f;
+
+        if (spawner != null && spawner.atLevelMenu)
+        {
+            radius = Mathf.MoveTowards(radius, radius_Idle, Time.deltaTime * revert_speed);
+            drawTriangle(radius + pulse);
+            return;
+        }
+
         if (isDead) return;
+
+        radius = Mathf.MoveTowards(radius, baseRadius, Time.deltaTime * revert_speed);
 
         playerTransform.localRotation = Quaternion.Euler(0, 0, angle);
         playerVisualTransform.localRotation = Quaternion.Euler(0, 0, currentTilt);
 
-        float pulse = (gameEffects != null) ? gameEffects.currentPulse : 0f;
         drawTriangle(radius + pulse);
+    }
+
+    public void Revive()
+    {
+        StopAllCoroutines();
+        isDead = false;
+        currentTilt = 0f;
+
+        if (playerVisualTransform != null)
+        {
+            for (int i = playerVisualTransform.childCount - 1; i >= 0; i--)
+            {
+                Destroy(playerVisualTransform.GetChild(i).gameObject);
+            }
+        }
     }
 
     public void PlayDeathAnimation()
@@ -87,7 +118,6 @@ public class Player : MonoBehaviour
         GameObject waveObj = new GameObject("DeathWave");
         waveObj.transform.SetParent(playerVisualTransform, false);
 
-        // Центроид равностороннего треугольника (2/3 высоты от острия)
         float centroidOffset = -side * 0.57735f;
         waveObj.transform.localPosition = new Vector3(centroidOffset, 0f, -0.01f);
 
@@ -109,9 +139,9 @@ public class Player : MonoBehaviour
         Vector3[] vertices = new Vector3[6];
         Vector2[] cornerDirs = new Vector2[]
         {
-            new Vector2(-0.5f,  0.866025f), // верхний левый угол
-            new Vector2( 1.0f,  0.0f),      // правое остриё
-            new Vector2(-0.5f, -0.866025f)  // нижний левый угол
+            new Vector2(-0.5f,  0.866025f),
+            new Vector2( 1.0f,  0.0f),
+            new Vector2(-0.5f, -0.866025f)
         };
 
         float baseCircumradius = side * 0.57735f;

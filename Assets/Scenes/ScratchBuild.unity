@@ -168,6 +168,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MeshSandbox
   gameEffects: {fileID: 548359077}
+  wall_spawner: {fileID: 548359078}
   mat_Foreground: {fileID: 2100000, guid: 8fefa256a2d7e7442a3a8e5473cd5f84, type: 2}
   mat_Background: {fileID: 2100000, guid: 935b7f6e430ec5e44aa6b6f13ab1d82a, type: 2}
   mat_BackgroundAlt: {fileID: 2100000, guid: 6f06dbfb8e4ca674ba2b4f4452e62bbb, type: 2}
@@ -177,6 +178,9 @@ MonoBehaviour:
   coreTransform: {fileID: 0}
   rIn_sectors: 0
   rOut_sectors: 60
+  revertTime: 0.5
+  rIn_idle: 5.88
+  rOut_idle: 6
 --- !u!82 &548359076
 AudioSource:
   m_ObjectHideFlags: 0
@@ -188,7 +192,7 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 8300000, guid: 8719392838b209c45944fa4b92102196, type: 3}
+  m_Resource: {fileID: 8300000, guid: bf9c03e7f3d7b3a4fbae36402ae4a309, type: 3}
   m_PlayOnAwake: 1
   m_Volume: 0.354
   m_Pitch: 1
@@ -297,6 +301,12 @@ MonoBehaviour:
   minTilt: -45
   maxTilt: 0
   tiltVelocity: 15
+  outroSpinSpeed: 65
+  outroTiltSpeed: 45
+  flashDuration: 0.08
+  flashTimer: 0
+  flashMaxAlpha: 1
+  flash: 0
   amplitude: 0.65
   beatSensitivity: 1.22
   pulseGrowth: 40
@@ -316,6 +326,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Wall_spawner
   IsGameOver: 0
+  atLevelMenu: 0
   map: {fileID: 548359074}
   player: {fileID: 548359079}
   gameEffects: {fileID: 548359077}
@@ -324,6 +335,7 @@ MonoBehaviour:
   material: {fileID: 2100000, guid: 8fefa256a2d7e7442a3a8e5473cd5f84, type: 2}
   base_thickness: 1
   base_speed: 8
+  deathFreezeDuration: 1
 --- !u!114 &548359079
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -337,6 +349,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Player
   gameEffects: {fileID: 548359077}
+  spawner: {fileID: 548359078}
   mat_Foreground: {fileID: 2100000, guid: 8fefa256a2d7e7442a3a8e5473cd5f84, type: 2}
   side: 0.25
   radius: 1.4
@@ -348,6 +361,8 @@ MonoBehaviour:
   waveCount: 8
   waveMaxScale: 3.7
   waveThickness: 0.09
+  radius_Idle: 6.7
+  revert_speed: 10
 --- !u!1 &1012085861
 GameObject:
   m_ObjectHideFlags: 0

@@ -23,8 +23,16 @@ public class Wall : MonoBehaviour
     private float cosL, sinL;
     private float cosR, sinR;
 
+    [Header("revert params")]
+    public float revert_speed = 25f;
+
     void Update()
     {
+        if (spawner != null && spawner.atLevelMenu)
+        {
+            revertToIdle();
+            return;
+        }
         if (spawner != null && spawner.IsGameOver) return;
 
         if (rOut <= map.rOut)
@@ -43,13 +51,30 @@ public class Wall : MonoBehaviour
 
     void LateUpdate()
     {
-        if (spawner != null && spawner.IsGameOver) return;
+        if (spawner != null && spawner.IsGameOver && rIn > 40f)
+        {
+            Destroy(gameObject);
+            return;
+        }
 
         float pulse = (gameEffects != null) ? gameEffects.currentPulse : 0f;
-        float visualRin = rIn + pulse;
+        float visualRin = Mathf.Max(rIn + pulse, map.rOut + pulse);
         float visualRout = rOut + pulse;
 
-        drawWall(Mathf.Max(visualRin, map.rOut + pulse), visualRout);
+        if (visualRin >= visualRout)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        drawWall(visualRin, visualRout);
+    }
+
+    void revertToIdle()
+    {
+        float offset = revert_speed * Time.deltaTime;
+        rIn += offset;
+        rOut += offset;
     }
 
     const float COS30 = 0.8660254f;
@@ -61,7 +86,6 @@ public class Wall : MonoBehaviour
         float midRad = mid * Mathf.Deg2Rad;
         float cm = Mathf.Cos(midRad), sm = Mathf.Sin(midRad);
 
-        // плоская стена: расстояние считается проекцией на середину сектора
         float inD = Mathf.Max(rIn, map.rOut) * COS30;
         float outD = rOut * COS30;
 
@@ -70,20 +94,17 @@ public class Wall : MonoBehaviour
         float s = player.side;
         float R = player.radius;
 
-        // 1. Лобовой удар: внутренний край стены пересёк кончик в этом кадре
         Vector2 tip = new Vector2(R * cp, R * sp);
-        float tipD = tip.x * cm + tip.y * sm;                       // расстояние кончика до плоскости стены
-        float prevInD = Mathf.Max(prevRIn, map.rOut) * COS30;       // где был внутренний край в прошлом кадре
+        float tipD = tip.x * cm + tip.y * sm;
+        float prevInD = Mathf.Max(prevRIn, map.rOut) * COS30;
 
         bool tipIn = Inside(tip, mid, cm, sm, inD, outD, out float tipDepth);
         if (tipIn && prevInD > tipD)
         {
-            Debug.Log($"DEATH tip (frontal): tipD={tipD} prevInD={prevInD}");
             spawner.TriggerGameOver();
             return;
         }
 
-        // 2. Боковые рёбра с учётом декоративного наклона (он вращает треугольник вокруг кончика)
         float tl = player.CurrentTilt * Mathf.Deg2Rad;
         float ct = Mathf.Cos(tl), st = Mathf.Sin(tl);
 
@@ -94,15 +115,12 @@ public class Wall : MonoBehaviour
             {
                 float t = i / 16f;
 
-                // точка ребра относительно кончика
                 float ox = -s * 0.866f * t;
                 float oy = e * s * 0.5f * t;
 
-                // поворот на наклон вокруг кончика
                 float rx = ox * ct - oy * st;
                 float ry = ox * st + oy * ct;
 
-                // в локальные координаты орбиты, затем поворот на угол игрока
                 float lx = R + rx;
                 float ly = ry;
                 Vector2 p = new Vector2(lx * cp - ly * sp, lx * sp + ly * cp);
@@ -111,18 +129,14 @@ public class Wall : MonoBehaviour
                     maxDepth = Mathf.Max(maxDepth, depth);
             }
         }
-        // кончик, зашедший в торец сбоку, тоже выталкиваем, а не убиваем
         if (tipIn) maxDepth = Mathf.Max(maxDepth, tipDepth);
         if (maxDepth <= 0f) return;
 
-        // 3. Отталкиваем в ту сторону, где находится кончик
         float tipAng = Mathf.Atan2(tip.y, tip.x) * Mathf.Rad2Deg;
         float dir = Mathf.Sign(Mathf.DeltaAngle(mid, tipAng));
 
-        // зажало: две стены толкают в разные стороны в одном кадре
         if (lastPushFrame == Time.frameCount && lastPushDir != dir)
         {
-            Debug.Log("DEATH pinch: две стены толкают в разные стороны");
             spawner.TriggerGameOver();
             return;
         }
@@ -136,8 +150,8 @@ public class Wall : MonoBehaviour
     {
         float ang = Mathf.Atan2(p.y, p.x) * Mathf.Rad2Deg;
         float delta = Mathf.Abs(Mathf.DeltaAngle(mid, ang));
-        float d = p.x * cm + p.y * sm;              // расстояние до плоскости стены
-        depth = 30f - delta;                        // насколько точка зашла за боковой торец
+        float d = p.x * cm + p.y * sm;
+        depth = 30f - delta;
         return delta < 30f && d >= inD && d <= outD;
     }
 

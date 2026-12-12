@@ -1,10 +1,11 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
 
 public class Wall_spawner : MonoBehaviour
 {
     public bool IsGameOver;
+    public bool atLevelMenu;
+
     [Header("ссылки")]
     public Map map;
     public Player player;
@@ -23,6 +24,10 @@ public class Wall_spawner : MonoBehaviour
     public float base_thickness = 1f;
     public float base_speed = 8f;
 
+    [Header("Game Over")]
+    public float deathFreezeDuration = 0.8f;
+    private float gameOverTimer;
+
     void Start()
     {
         spawnNextPattern();
@@ -32,16 +37,58 @@ public class Wall_spawner : MonoBehaviour
     {
         if (IsGameOver)
         {
-            if (Keyboard.current != null &&
-                (Keyboard.current.spaceKey.wasPressedThisFrame || Keyboard.current.rKey.wasPressedThisFrame))
+            gameOverTimer += Time.deltaTime;
+            if (gameOverTimer >= deathFreezeDuration)
             {
-                SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+                atLevelMenu = true;
+            }
+
+            if (atLevelMenu && IsControlKeyPressed())
+            {
+                RestartGame();
             }
             return;
         }
 
         distanceUntilNextWave -= base_speed * Time.deltaTime;
         if (distanceUntilNextWave <= 0f) spawnNextPattern();
+    }
+
+    bool IsControlKeyPressed()
+    {
+        if (Keyboard.current == null) return false;
+
+        return Keyboard.current.leftArrowKey.wasPressedThisFrame ||
+               Keyboard.current.rightArrowKey.wasPressedThisFrame ||
+               Keyboard.current.aKey.wasPressedThisFrame ||
+               Keyboard.current.dKey.wasPressedThisFrame ||
+               Keyboard.current.spaceKey.wasPressedThisFrame ||
+               Keyboard.current.enterKey.wasPressedThisFrame;
+    }
+
+    public void RestartGame()
+    {
+        IsGameOver = false;
+        atLevelMenu = false;
+        gameOverTimer = 0f;
+
+        for (int i = transform.childCount - 1; i >= 0; i--)
+        {
+            Transform child = transform.GetChild(i);
+            if (child.GetComponent<Wall>() != null)
+            {
+                Destroy(child.gameObject);
+            }
+        }
+
+        if (player != null)
+            player.Revive();
+
+        if (gameEffects != null)
+            gameEffects.RestartEffects();
+
+        distanceUntilNextWave = 0f;
+        spawnNextPattern();
     }
 
     void spawnNextPattern()
@@ -181,9 +228,14 @@ public class Wall_spawner : MonoBehaviour
     {
         if (IsGameOver) return;
         IsGameOver = true;
+        atLevelMenu = false;
+        gameOverTimer = 0f;
         StopAllCoroutines();
+
         if (player != null)
             player.PlayDeathAnimation();
-        Debug.Log("GAME OVER! Нажмите Space или R для перезапуска.");
+
+        if (gameEffects != null)
+            gameEffects.TriggerFlash();
     }
 }

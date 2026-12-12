@@ -4,7 +4,7 @@ public class Map : MonoBehaviour
 {
     [Header("ссылки")]
     public GameEffects gameEffects;
-
+    public Wall_spawner wall_spawner;
 
     public Material mat_Foreground;
     public Material mat_Background;
@@ -13,7 +13,7 @@ public class Map : MonoBehaviour
     [Header("Core")]
     private MeshFilter coreMeshFilter;
     private MeshFilter coreFillMeshFilter;
-    public float rIn = 0.7f;
+    public float rIn = 0.88f;
     public float rOut = 1f;
     public float baseCoreScale = 1f;
     public Transform coreTransform;
@@ -22,27 +22,116 @@ public class Map : MonoBehaviour
     public float rIn_sectors = 0f;
     public float rOut_sectors = 60f;
 
+    [Header("Idle params")]
+    public float revertTime = 0.5f;
+    public float rIn_idle = 5.88f;
+    public float rOut_idle = 6f;
 
+    private float rIn_base;
+    private float rOut_base;
+    private float scale_at_death;
+    private float idleT;
+    private bool wasInMenu;
+    private Vector3[] vertices_core = new Vector3[24];
+    private Vector3[] vertices_fill = new Vector3[6];
 
     void Start()
     {
+        rIn_base = rIn;
+        rOut_base = rOut;
+        idleT = 0f;
+
         drawCore();
         drawCoreFill();
         drawSectors();
     }
-    void Update()
-    {
-        
-    }
 
     void LateUpdate()
     {
-        SetCoreScale(baseCoreScale + baseCoreScale * gameEffects.currentPulse);
+        if (wall_spawner != null && wall_spawner.atLevelMenu)
+        {
+            ExpandToIdle();
+            return;
+        }
+
+        if (wall_spawner != null && wall_spawner.IsGameOver)
+            return;
+
+        wasInMenu = false;
+
+        if (idleT > 0f)
+        {
+            ShrinkToBase();
+        }
+
+        float pulse = (gameEffects != null) ? gameEffects.currentPulse : 0f;
+        SetCoreScale(baseCoreScale + baseCoreScale * pulse * (1f - idleT));
+    }
+
+    void ExpandToIdle()
+    {
+        if (!wasInMenu)
+        {
+            wasInMenu = true;
+            scale_at_death = coreTransform.localScale.x;
+        }
+
+        idleT = Mathf.MoveTowards(idleT, 1f, Time.deltaTime / Mathf.Max(0.001f, revertTime));
+        ApplyCoreRadiusByT();
+
+        float scale = Mathf.Lerp(scale_at_death, baseCoreScale, idleT);
+        SetCoreScale(scale);
+    }
+
+    void ShrinkToBase()
+    {
+        idleT = Mathf.MoveTowards(idleT, 0f, Time.deltaTime / Mathf.Max(0.001f, revertTime));
+        ApplyCoreRadiusByT();
+    }
+
+    void ApplyCoreRadiusByT()
+    {
+        rIn = Mathf.Lerp(rIn_base, rIn_idle, idleT);
+        rOut = Mathf.Lerp(rOut_base, rOut_idle, idleT);
+        rIn = Mathf.Min(rIn, rOut - 0.001f);
+
+        redrawCore(rIn, rOut);
     }
 
     public void SetCoreScale(float scale)
     {
         coreTransform.localScale = new Vector3(scale, scale, 1f);
+    }
+
+    void redrawCore(float rIn, float rOut)
+    {
+        float leftAngle = 60f;
+        float rightAngle = 0f;
+        for (int i = 0; i < 6; ++i)
+        {
+            float a1 = leftAngle * Mathf.Deg2Rad;
+            float a2 = rightAngle * Mathf.Deg2Rad;
+
+            int v = i * 4;
+            vertices_core[v] = new Vector3(rIn * Mathf.Cos(a1), rIn * Mathf.Sin(a1), 0);
+            vertices_core[v + 1] = new Vector3(rOut * Mathf.Cos(a1), rOut * Mathf.Sin(a1), 0);
+            vertices_core[v + 2] = new Vector3(rOut * Mathf.Cos(a2), rOut * Mathf.Sin(a2), 0);
+            vertices_core[v + 3] = new Vector3(rIn * Mathf.Cos(a2), rIn * Mathf.Sin(a2), 0);
+            leftAngle += 60;
+            rightAngle += 60;
+        }
+
+        float angle = 180f;
+        for (int i = 0; i < 6; ++i)
+        {
+            float a = angle * Mathf.Deg2Rad;
+            vertices_fill[i] = new Vector3(Mathf.Cos(a) * rIn, Mathf.Sin(a) * rIn, 0.005f);
+            angle -= 60;
+        }
+        coreMeshFilter.mesh.vertices = vertices_core;
+        coreFillMeshFilter.mesh.vertices = vertices_fill;
+        coreMeshFilter.mesh.RecalculateBounds();
+        coreFillMeshFilter.mesh.RecalculateBounds();
     }
 
     void drawCore()
@@ -53,7 +142,6 @@ public class Map : MonoBehaviour
         Vector3[] vertices = new Vector3[24];
         int[] triangles = new int[36];
 
-
         float leftAngle = 60f;
         float rightAngle = 0f;
         for (int i = 0; i < 6; ++i)
@@ -62,10 +150,10 @@ public class Map : MonoBehaviour
             float a2 = rightAngle * Mathf.Deg2Rad;
 
             int v = i * 4;
-            vertices[v] = new Vector3(rIn * Mathf.Cos(a1), rIn * Mathf.Sin(a1), 0);           //0
-            vertices[v + 1] = new Vector3(rOut * Mathf.Cos(a1), rOut * Mathf.Sin(a1), 0);     //1
-            vertices[v + 2] = new Vector3(rOut * Mathf.Cos(a2), rOut * Mathf.Sin(a2), 0);     //2
-            vertices[v + 3] = new Vector3(rIn * Mathf.Cos(a2), rIn * Mathf.Sin(a2), 0);       //3
+            vertices[v] = new Vector3(rIn * Mathf.Cos(a1), rIn * Mathf.Sin(a1), 0);
+            vertices[v + 1] = new Vector3(rOut * Mathf.Cos(a1), rOut * Mathf.Sin(a1), 0);
+            vertices[v + 2] = new Vector3(rOut * Mathf.Cos(a2), rOut * Mathf.Sin(a2), 0);
+            vertices[v + 3] = new Vector3(rIn * Mathf.Cos(a2), rIn * Mathf.Sin(a2), 0);
 
             int ind = i * 6;
             triangles[ind] = v + 0;
@@ -84,6 +172,7 @@ public class Map : MonoBehaviour
         mesh.RecalculateNormals();
         coreMeshFilter.mesh = mesh;
     }
+
     void drawCoreFill()
     {
         coreFillMeshFilter = CreateMeshChild("CoreFill", mat_Background);
@@ -111,6 +200,7 @@ public class Map : MonoBehaviour
         mesh.RecalculateNormals();
         coreFillMeshFilter.mesh = mesh;
     }
+
     void drawSectors()
     {
         MeshFilter mf1 = CreateMeshChild("Sectors_1", mat_Background);
@@ -145,9 +235,9 @@ public class Map : MonoBehaviour
         }
         int[] triangles = new int[]
         {
-              0, 1, 2, 0, 2, 3,
-              4, 5, 6, 4, 6, 7,
-              8, 9, 10, 8, 10, 11
+            0, 1, 2, 0, 2, 3,
+            4, 5, 6, 4, 6, 7,
+            8, 9, 10, 8, 10, 11
         };
         mf1.mesh.vertices = vertices1;
         mf1.mesh.triangles = triangles;
@@ -156,10 +246,11 @@ public class Map : MonoBehaviour
         mf2.mesh.triangles = triangles;
         mf2.mesh.RecalculateNormals();
     }
+
     MeshFilter CreateMeshChild(string objName, Material mat)
     {
         GameObject child = new GameObject(objName);
-        child.transform.SetParent(transform, false); // Привязываем к текущему объекту
+        child.transform.SetParent(transform, false);
 
         MeshFilter mf = child.AddComponent<MeshFilter>();
         MeshRenderer mr = child.AddComponent<MeshRenderer>();
