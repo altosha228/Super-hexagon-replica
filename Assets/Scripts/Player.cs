@@ -7,6 +7,7 @@ public class Player : MonoBehaviour
     [Header("ссылки")]
     public GameEffects gameEffects;
     public Wall_spawner spawner;
+    public Map map;
 
     public Material mat_Foreground;
     public float side = 0.24f;
@@ -34,12 +35,17 @@ public class Player : MonoBehaviour
 
     [Header("Idle params")]
     public float radius_Idle = 5.73f;
-    public float revert_speed = 10f;
+    public float fallbackRevertTime = 0.5f;
     private float baseRadius;
+    private float idleT;
 
     void Start()
     {
+        if (map == null)
+            map = (Map)GetComponent(typeof(Map));
+
         baseRadius = radius;
+        idleT = 0f;
         InitPlayer();
     }
 
@@ -60,22 +66,29 @@ public class Player : MonoBehaviour
     void LateUpdate()
     {
         float pulse = (gameEffects != null) ? gameEffects.currentPulse : 0f;
+        float duration = (map != null) ? map.revertTime : fallbackRevertTime;
+        float step = Time.deltaTime / Mathf.Max(0.001f, duration);
 
         if (spawner != null && spawner.atLevelMenu)
         {
-            radius = Mathf.MoveTowards(radius, radius_Idle, Time.deltaTime * revert_speed);
-            drawTriangle(radius + pulse);
+            idleT = Mathf.MoveTowards(idleT, 1f, step);
+            radius = Mathf.Lerp(baseRadius, radius_Idle, idleT);
+            drawTriangle(radius + pulse * (1f - idleT));
             return;
         }
 
         if (isDead) return;
 
-        radius = Mathf.MoveTowards(radius, baseRadius, Time.deltaTime * revert_speed);
+        if (idleT > 0f)
+        {
+            idleT = Mathf.MoveTowards(idleT, 0f, step);
+            radius = Mathf.Lerp(baseRadius, radius_Idle, idleT);
+        }
 
         playerTransform.localRotation = Quaternion.Euler(0, 0, angle);
         playerVisualTransform.localRotation = Quaternion.Euler(0, 0, currentTilt);
 
-        drawTriangle(radius + pulse);
+        drawTriangle(radius + pulse * (1f - idleT));
     }
 
     public void Revive()
