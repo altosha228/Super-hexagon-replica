@@ -21,10 +21,12 @@ public class Player : MonoBehaviour
     public float maxTilt = 30f;
     private float currentTilt;
     public float CurrentTilt => currentTilt;
-    public float tiltSpeed = 45f;
+    public float tiltSpeed = 20f;
 
     [Header("Controls")]
+    public bool scaleSpeedWithWalls = true;
     public float speed = 435f;
+    public float degreesPerWallUnit = 54.375f;
 
     [Header("Death Animation")]
     public float deathDuration = 1.5f;
@@ -33,11 +35,9 @@ public class Player : MonoBehaviour
     public float waveThickness = 0.09f;
     private bool isDead;
 
-    [Header("Idle params")]
-    public float radius_Idle = 5.73f;
-    public float fallbackRevertTime = 0.5f;
+    const float COS30 = 0.8660254f;
     private float baseRadius;
-    private float idleT;
+    private float baseROut;
 
     void Start()
     {
@@ -45,7 +45,8 @@ public class Player : MonoBehaviour
             map = (Map)GetComponent(typeof(Map));
 
         baseRadius = radius;
-        idleT = 0f;
+        baseROut = (map != null) ? map.rOut : 1f;
+
         InitPlayer();
     }
 
@@ -57,7 +58,11 @@ public class Player : MonoBehaviour
         if (Keyboard.current.leftArrowKey.isPressed || Keyboard.current.aKey.isPressed) direction += 1f;
         if (Keyboard.current.rightArrowKey.isPressed || Keyboard.current.dKey.isPressed) direction += -1f;
 
-        angle += direction * speed * Time.deltaTime;
+        float currentSpeed = (scaleSpeedWithWalls && spawner != null)
+            ? spawner.CurrentWallSpeed * degreesPerWallUnit
+            : speed;
+
+        angle += direction * currentSpeed * Time.deltaTime;
 
         float targetTilt = direction * maxTilt;
         currentTilt = Mathf.Lerp(currentTilt, targetTilt, Time.deltaTime * tiltSpeed);
@@ -65,30 +70,34 @@ public class Player : MonoBehaviour
 
     void LateUpdate()
     {
-        float pulse = (gameEffects != null) ? gameEffects.currentPulse : 0f;
-        float duration = (map != null) ? map.revertTime : fallbackRevertTime;
-        float step = Time.deltaTime / Mathf.Max(0.001f, duration);
+        float sectorOffset = Mathf.Repeat(angle, 60f) - 30f;
+        float hexFactor = COS30 / Mathf.Cos(sectorOffset * Mathf.Deg2Rad);
+
+        float visualRadius;
+        if (map != null)
+        {
+            float coreScale = (map.coreTransform != null) ? map.coreTransform.localScale.x : 1f;
+            radius = baseRadius + (map.rOut - baseROut) * hexFactor;
+            visualRadius = baseRadius + (map.rOut * coreScale - baseROut) * hexFactor;
+        }
+        else
+        {
+            float pulse = (gameEffects != null) ? gameEffects.currentPulse : 0f;
+            visualRadius = radius + pulse;
+        }
 
         if (spawner != null && spawner.atLevelMenu)
         {
-            idleT = Mathf.MoveTowards(idleT, 1f, step);
-            radius = Mathf.Lerp(baseRadius, radius_Idle, idleT);
-            drawTriangle(radius + pulse * (1f - idleT));
+            drawTriangle(visualRadius);
             return;
         }
 
         if (isDead) return;
 
-        if (idleT > 0f)
-        {
-            idleT = Mathf.MoveTowards(idleT, 0f, step);
-            radius = Mathf.Lerp(baseRadius, radius_Idle, idleT);
-        }
-
         playerTransform.localRotation = Quaternion.Euler(0, 0, angle);
         playerVisualTransform.localRotation = Quaternion.Euler(0, 0, currentTilt);
 
-        drawTriangle(radius + pulse * (1f - idleT));
+        drawTriangle(visualRadius);
     }
 
     public void Revive()
@@ -172,8 +181,8 @@ public class Player : MonoBehaviour
 
             for (int i = 0; i < 3; i++)
             {
-                vertices[i] = new Vector3(cornerDirs[i].x * outerR, cornerDirs[i].y * outerR, 0.19f);
-                vertices[i + 3] = new Vector3(cornerDirs[i].x * innerR, cornerDirs[i].y * innerR, 0.19f);
+                vertices[i] = new Vector3(cornerDirs[i].x * outerR, cornerDirs[i].y * outerR, 0.025f);
+                vertices[i + 3] = new Vector3(cornerDirs[i].x * innerR, cornerDirs[i].y * innerR, 0.025f);
             }
 
             mesh.vertices = vertices;

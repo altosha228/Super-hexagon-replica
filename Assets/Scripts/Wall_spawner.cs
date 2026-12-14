@@ -16,7 +16,8 @@ public class Wall_spawner : MonoBehaviour
     private float distanceUntilNextWave;
 
     [Header("Spawner preferences")]
-    public float base_spawnrange = 30f;
+    public float base_spawnrange = 60f;
+    public float firstWaveSpawnRange = 15f;
     public float waveGap = 5f;
 
     [Header("Wall preferences")]
@@ -24,13 +25,22 @@ public class Wall_spawner : MonoBehaviour
     public float base_thickness = 1f;
     public float base_speed = 8f;
 
+    [Header("Динамическая скорость от музыки")]
+    public bool scaleSpeedWithSection = false;
+    [Tooltip("На сколько процентов (0.5 = +50%, 1.0 = +100%) ускоряются стены при sectionLevel = 1.")]
+    public float sectionSpeedMultiplier = 0.5f;
+    public float speedSmooth = 8f;
+    public float CurrentWallSpeed { get; private set; }
+
     [Header("Game Over")]
     public float deathFreezeDuration = 0.8f;
     private float gameOverTimer;
+    public float menuInputDelay = 0.4f;
 
     void Start()
     {
-        spawnNextPattern();
+        CurrentWallSpeed = base_speed;
+        SpawnInitialWaves();
     }
 
     void Update()
@@ -43,15 +53,33 @@ public class Wall_spawner : MonoBehaviour
                 atLevelMenu = true;
             }
 
-            if (atLevelMenu && IsControlKeyPressed())
+            if (atLevelMenu && gameOverTimer >= deathFreezeDuration + menuInputDelay && IsControlKeyPressed())
             {
                 RestartGame();
             }
             return;
         }
 
-        distanceUntilNextWave -= base_speed * Time.deltaTime;
-        if (distanceUntilNextWave <= 0f) spawnNextPattern();
+        UpdateWallSpeed();
+
+        distanceUntilNextWave -= CurrentWallSpeed * Time.deltaTime;
+        if (distanceUntilNextWave <= 0f)
+        {
+            spawnNextPattern(base_spawnrange);
+            distanceUntilNextWave += (waveMaxROut - base_spawnrange) + waveGap;
+        }
+    }
+
+    void UpdateWallSpeed()
+    {
+        if (!scaleSpeedWithSection || gameEffects == null)
+        {
+            CurrentWallSpeed = base_speed;
+            return;
+        }
+
+        float targetSpeed = base_speed * (1f + gameEffects.sectionLevel * sectionSpeedMultiplier);
+        CurrentWallSpeed = Mathf.Lerp(CurrentWallSpeed, targetSpeed, Time.deltaTime * speedSmooth);
     }
 
     bool IsControlKeyPressed()
@@ -85,30 +113,43 @@ public class Wall_spawner : MonoBehaviour
             player.Revive();
 
         if (gameEffects != null)
+        {
             gameEffects.RestartEffects();
+            gameEffects.PlayRestartSound();
+        }
 
-        distanceUntilNextWave = 0f;
-        spawnNextPattern();
+        UpdateWallSpeed();
+        SpawnInitialWaves();
     }
 
-    void spawnNextPattern()
+    void SpawnInitialWaves()
     {
-        waveMaxROut = base_spawnrange;
+        float currentSpawn = firstWaveSpawnRange;
+        do
+        {
+            spawnNextPattern(currentSpawn);
+            currentSpawn = waveMaxROut + waveGap;
+        }
+        while (currentSpawn < base_spawnrange);
+
+        distanceUntilNextWave = currentSpawn - base_spawnrange;
+    }
+
+    void spawnNextPattern(float spawnRange)
+    {
+        waveMaxROut = spawnRange;
         int patternIndex = Random.Range(0, 5);
         switch (patternIndex)
         {
-            case 0: pattern_alternating(); break;
-            case 1: pattern_contradicting_gates(); break;
-            case 2: pattern_double_spiral(); break;
-            case 3: pattern_random_gates(); break;
-            case 4: pattern_tight_spiral(); break;
+            case 0: pattern_alternating(spawnRange); break;
+            case 1: pattern_contradicting_gates(spawnRange); break;
+            case 2: pattern_double_spiral(spawnRange); break;
+            case 3: pattern_random_gates(spawnRange); break;
+            case 4: pattern_tight_spiral(spawnRange); break;
         }
-
-        float waveLength = waveMaxROut - base_spawnrange;
-        distanceUntilNextWave += waveLength + waveGap;
     }
 
-    void pattern_random_gates()
+    void pattern_random_gates(float spawnRange)
     {
         int repeats = Random.Range(2, 6);
         float gates_space = 5f;
@@ -118,12 +159,12 @@ public class Wall_spawner : MonoBehaviour
             for (int w = 0; w < 6; w++)
             {
                 if (w == freeSector) continue;
-                spawnSignleWall(w, base_spawnrange + r * gates_space, base_thickness, base_speed);
+                spawnSignleWall(w, spawnRange + r * gates_space, base_thickness, CurrentWallSpeed);
             }
         }
     }
 
-    void pattern_contradicting_gates()
+    void pattern_contradicting_gates(float spawnRange)
     {
         int repeats = Random.Range(2, 6);
         int freeSector = Random.Range(0, 6);
@@ -134,12 +175,12 @@ public class Wall_spawner : MonoBehaviour
             for (int w = 0; w < 6; w++)
             {
                 if (w == freeSector) continue;
-                spawnSignleWall(w, base_spawnrange + r * gates_space, base_thickness, base_speed);
+                spawnSignleWall(w, spawnRange + r * gates_space, base_thickness, CurrentWallSpeed);
             }
         }
     }
 
-    void pattern_alternating()
+    void pattern_alternating(float spawnRange)
     {
         int sector = Random.Range(0, 6);
         int sector_2 = (sector + 1) % 6;
@@ -152,24 +193,24 @@ public class Wall_spawner : MonoBehaviour
         for (int s = 0; s < 6; s++)
         {
             if (s == sector || s == sector_2 || s == sector_3 || s == sector_4) continue;
-            spawnSignleWall(s, base_spawnrange, sideLength, base_speed);
+            spawnSignleWall(s, spawnRange, sideLength, CurrentWallSpeed);
         }
         for (int i = 0; i < steps; i++)
         {
             if (i % 2 == 1)
             {
-                spawnSignleWall(sector, base_spawnrange + i * space, stick_thickness, base_speed);
-                spawnSignleWall(sector_3, base_spawnrange + i * space, stick_thickness, base_speed);
+                spawnSignleWall(sector, spawnRange + i * space, stick_thickness, CurrentWallSpeed);
+                spawnSignleWall(sector_3, spawnRange + i * space, stick_thickness, CurrentWallSpeed);
             }
             else
             {
-                spawnSignleWall(sector_2, base_spawnrange + i * space, stick_thickness, base_speed);
-                spawnSignleWall(sector_4, base_spawnrange + i * space, stick_thickness, base_speed);
+                spawnSignleWall(sector_2, spawnRange + i * space, stick_thickness, CurrentWallSpeed);
+                spawnSignleWall(sector_4, spawnRange + i * space, stick_thickness, CurrentWallSpeed);
             }
         }
     }
 
-    void pattern_double_spiral()
+    void pattern_double_spiral(float spawnRange)
     {
         int startSector = Random.Range(0, 6);
         int dir = Random.value < 0.5f ? 1 : -1;
@@ -183,16 +224,16 @@ public class Wall_spawner : MonoBehaviour
             int s3 = (s1 + 3) % 6;
             int s4 = (s1 + 4) % 6;
 
-            float r = base_spawnrange + i * space;
+            float r = spawnRange + i * space;
 
-            spawnSignleWall(s1, r, base_thickness, base_speed);
-            spawnSignleWall(s2, r, base_thickness, base_speed);
-            spawnSignleWall(s3, r, base_thickness, base_speed);
-            spawnSignleWall(s4, r, base_thickness, base_speed);
+            spawnSignleWall(s1, r, base_thickness, CurrentWallSpeed);
+            spawnSignleWall(s2, r, base_thickness, CurrentWallSpeed);
+            spawnSignleWall(s3, r, base_thickness, CurrentWallSpeed);
+            spawnSignleWall(s4, r, base_thickness, CurrentWallSpeed);
         }
     }
 
-    void pattern_tight_spiral()
+    void pattern_tight_spiral(float spawnRange)
     {
         int startSector = Random.Range(0, 6);
         int dir = Random.value < 0.5f ? 1 : -1;
@@ -205,10 +246,10 @@ public class Wall_spawner : MonoBehaviour
             int s1 = ((startSector + i * dir) % 6 + 6) % 6;
             int s2 = (s1 + 3) % 6;
 
-            float r = base_spawnrange + i * stepOffset;
+            float r = spawnRange + i * stepOffset;
 
-            spawnSignleWall(s1, r, stick_thickness, base_speed);
-            spawnSignleWall(s2, r, stick_thickness, base_speed);
+            spawnSignleWall(s1, r, stick_thickness, CurrentWallSpeed);
+            spawnSignleWall(s2, r, stick_thickness, CurrentWallSpeed);
         }
     }
 
@@ -236,6 +277,9 @@ public class Wall_spawner : MonoBehaviour
             player.PlayDeathAnimation();
 
         if (gameEffects != null)
+        {
+            gameEffects.PlayDeathSound();
             gameEffects.TriggerFlash();
+        }
     }
 }

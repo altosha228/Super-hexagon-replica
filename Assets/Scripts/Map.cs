@@ -1,5 +1,6 @@
 using UnityEngine;
 
+[DefaultExecutionOrder(-5)]
 public class Map : MonoBehaviour
 {
     [Header("ссылки")]
@@ -20,7 +21,13 @@ public class Map : MonoBehaviour
 
     [Header("Sectors")]
     public float rIn_sectors = 0f;
-    public float rOut_sectors = 60f;
+    public float rOut_sectors = 240f;
+    public float sectorSwapInterval = 0.8f;
+
+    private MeshRenderer mr_sectors1;
+    private MeshRenderer mr_sectors2;
+    private float sectorSwapTimer;
+    private bool sectorsSwapped;
 
     [Header("Idle params")]
     public float revertTime = 0.5f;
@@ -44,6 +51,30 @@ public class Map : MonoBehaviour
         drawCore();
         drawCoreFill();
         drawSectors();
+    }
+
+    void Update()
+    {
+        if (wall_spawner != null && (wall_spawner.IsGameOver || wall_spawner.atLevelMenu))
+        {
+            sectorSwapTimer = 0f;
+            return;
+        }
+
+        if (sectorSwapInterval <= 0f) return;
+
+        sectorSwapTimer += Time.deltaTime;
+        if (sectorSwapTimer >= sectorSwapInterval)
+        {
+            sectorSwapTimer -= sectorSwapInterval;
+            sectorsSwapped = !sectorsSwapped;
+
+            if (mr_sectors1 != null && mr_sectors2 != null)
+            {
+                mr_sectors1.sharedMaterial = sectorsSwapped ? mat_BackgroundAlt : mat_Background;
+                mr_sectors2.sharedMaterial = sectorsSwapped ? mat_Background : mat_BackgroundAlt;
+            }
+        }
     }
 
     void LateUpdate()
@@ -203,8 +234,8 @@ public class Map : MonoBehaviour
 
     void drawSectors()
     {
-        MeshFilter mf1 = CreateMeshChild("Sectors_1", mat_Background);
-        MeshFilter mf2 = CreateMeshChild("Sectors_2", mat_BackgroundAlt);
+        MeshFilter mf1 = CreateMeshChild("Sectors_1", mat_Background, out mr_sectors1);
+        MeshFilter mf2 = CreateMeshChild("Sectors_2", mat_BackgroundAlt, out mr_sectors2);
         Vector3[] vertices1 = new Vector3[12];
         Vector3[] vertices2 = new Vector3[12];
         float leftAngle = 120f;
@@ -213,10 +244,10 @@ public class Map : MonoBehaviour
         {
             float la = leftAngle * Mathf.Deg2Rad;
             float ra = rightAngle * Mathf.Deg2Rad;
-            vertices1[i * 4 + 0] = new Vector3(Mathf.Cos(la) * rIn_sectors, Mathf.Sin(la) * rIn_sectors, 0.22f);
-            vertices1[i * 4 + 1] = new Vector3(Mathf.Cos(la) * rOut_sectors, Mathf.Sin(la) * rOut_sectors, 0.22f);
-            vertices1[i * 4 + 2] = new Vector3(Mathf.Cos(ra) * rOut_sectors, Mathf.Sin(ra) * rOut_sectors, 0.22f);
-            vertices1[i * 4 + 3] = new Vector3(Mathf.Cos(ra) * rIn_sectors, Mathf.Sin(ra) * rIn_sectors, 0.22f);
+            vertices1[i * 4 + 0] = new Vector3(Mathf.Cos(la) * rIn_sectors, Mathf.Sin(la) * rIn_sectors, 0.05f);
+            vertices1[i * 4 + 1] = new Vector3(Mathf.Cos(la) * rOut_sectors, Mathf.Sin(la) * rOut_sectors, 0.05f);
+            vertices1[i * 4 + 2] = new Vector3(Mathf.Cos(ra) * rOut_sectors, Mathf.Sin(ra) * rOut_sectors, 0.05f);
+            vertices1[i * 4 + 3] = new Vector3(Mathf.Cos(ra) * rIn_sectors, Mathf.Sin(ra) * rIn_sectors, 0.05f);
             leftAngle += 120f;
             rightAngle += 120f;
         }
@@ -226,10 +257,10 @@ public class Map : MonoBehaviour
         {
             float la = leftAngle * Mathf.Deg2Rad;
             float ra = rightAngle * Mathf.Deg2Rad;
-            vertices2[i * 4 + 0] = new Vector3(Mathf.Cos(la) * rIn_sectors, Mathf.Sin(la) * rIn_sectors, 0.23f);
-            vertices2[i * 4 + 1] = new Vector3(Mathf.Cos(la) * rOut_sectors, Mathf.Sin(la) * rOut_sectors, 0.23f);
-            vertices2[i * 4 + 2] = new Vector3(Mathf.Cos(ra) * rOut_sectors, Mathf.Sin(ra) * rOut_sectors, 0.23f);
-            vertices2[i * 4 + 3] = new Vector3(Mathf.Cos(ra) * rIn_sectors, Mathf.Sin(ra) * rIn_sectors, 0.23f);
+            vertices2[i * 4 + 0] = new Vector3(Mathf.Cos(la) * rIn_sectors, Mathf.Sin(la) * rIn_sectors, 0.05f);
+            vertices2[i * 4 + 1] = new Vector3(Mathf.Cos(la) * rOut_sectors, Mathf.Sin(la) * rOut_sectors, 0.05f);
+            vertices2[i * 4 + 2] = new Vector3(Mathf.Cos(ra) * rOut_sectors, Mathf.Sin(ra) * rOut_sectors, 0.05f);
+            vertices2[i * 4 + 3] = new Vector3(Mathf.Cos(ra) * rIn_sectors, Mathf.Sin(ra) * rIn_sectors, 0.05f);
             leftAngle += 120f;
             rightAngle += 120f;
         }
@@ -249,11 +280,16 @@ public class Map : MonoBehaviour
 
     MeshFilter CreateMeshChild(string objName, Material mat)
     {
+        return CreateMeshChild(objName, mat, out _);
+    }
+
+    MeshFilter CreateMeshChild(string objName, Material mat, out MeshRenderer mr)
+    {
         GameObject child = new GameObject(objName);
         child.transform.SetParent(transform, false);
 
         MeshFilter mf = child.AddComponent<MeshFilter>();
-        MeshRenderer mr = child.AddComponent<MeshRenderer>();
+        mr = child.AddComponent<MeshRenderer>();
         mr.material = mat;
         return mf;
     }

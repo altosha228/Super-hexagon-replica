@@ -23,8 +23,11 @@ public class Wall : MonoBehaviour
     private float cosL, sinL;
     private float cosR, sinR;
 
+    [Header("Collision")]
+    public float outerEdgeForgiveness = 0.55f;
+
     [Header("revert params")]
-    public float revert_speed = 25f;
+    public float revert_speed = 35f;
 
     void Update()
     {
@@ -42,7 +45,8 @@ public class Wall : MonoBehaviour
         }
 
         prevRIn = rIn;
-        float offset = Time.deltaTime * speed;
+        float currentSpeed = (spawner != null) ? spawner.CurrentWallSpeed : speed;
+        float offset = Time.deltaTime * currentSpeed;
         rIn -= offset;
         rOut -= offset;
 
@@ -105,6 +109,9 @@ public class Wall : MonoBehaviour
             return;
         }
 
+        float pushOutD = (rOut - outerEdgeForgiveness) * COS30;
+        if (pushOutD <= inD) return;
+
         float tl = player.CurrentTilt * Mathf.Deg2Rad;
         float ct = Mathf.Cos(tl), st = Mathf.Sin(tl);
 
@@ -125,11 +132,14 @@ public class Wall : MonoBehaviour
                 float ly = ry;
                 Vector2 p = new Vector2(lx * cp - ly * sp, lx * sp + ly * cp);
 
-                if (Inside(p, mid, cm, sm, inD, outD, out float depth))
+                if (Inside(p, mid, cm, sm, inD, pushOutD, out float depth))
                     maxDepth = Mathf.Max(maxDepth, depth);
             }
         }
-        if (tipIn) maxDepth = Mathf.Max(maxDepth, tipDepth);
+
+        if (Inside(tip, mid, cm, sm, inD, pushOutD, out float tipPushDepth))
+            maxDepth = Mathf.Max(maxDepth, tipPushDepth);
+
         if (maxDepth <= 0f) return;
 
         float tipAng = Mathf.Atan2(tip.y, tip.x) * Mathf.Rad2Deg;
@@ -191,10 +201,10 @@ public class Wall : MonoBehaviour
 
     public void drawWall(float rIn, float rOut)
     {
-        vertices[0] = new Vector3(cosL * rIn, sinL * rIn, 0.01f);
-        vertices[1] = new Vector3(cosL * rOut, sinL * rOut, 0.01f);
-        vertices[2] = new Vector3(cosR * rOut, sinR * rOut, 0.01f);
-        vertices[3] = new Vector3(cosR * rIn, sinR * rIn, 0.01f);
+        vertices[0] = new Vector3(cosL * rIn, sinL * rIn, 0f);
+        vertices[1] = new Vector3(cosL * rOut, sinL * rOut, 0f);
+        vertices[2] = new Vector3(cosR * rOut, sinR * rOut, 0f);
+        vertices[3] = new Vector3(cosR * rIn, sinR * rIn, 0f);
 
         mesh.vertices = vertices;
         mesh.RecalculateBounds();

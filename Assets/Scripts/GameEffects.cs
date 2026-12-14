@@ -6,7 +6,23 @@ public class GameEffects : MonoBehaviour
     public Wall_spawner spawner;
     public Map map;
     public Transform cameraPivot;
+    public IntensityAnalyzer intensityAnalyzer;
+    public Material mat_Foreground;
+    public Material mat_Background;
+    public Material mat_BackgroundAlt;
+
+    [Header("Звуки")]
     public AudioSource audioSource;
+    [Range(0f, 1f)]
+    public float musicVolume = 1f;
+    public AudioClip deathClip;
+    [Range(0f, 1f)]
+    public float deathVolume = 1f;
+    private AudioSource sfxSource;
+    private AudioSource restartSound;
+    [Range(4f, 8f)]
+    public float restartVolume = 6f;
+    public AudioClip restartClip;
 
     public float minReverseTime = 6f;
     public float maxReverseTime = 18f;
@@ -16,8 +32,12 @@ public class GameEffects : MonoBehaviour
     private float reverseTimer;
     private float spinDir;
     private float currentSpinSpeed;
-    public float maxSpinSpeed = 100f;
+    private float currentSpeedMagnitude;
     public float minSpinSpeed = 35f;
+    public float maxSpinSpeed = 170f;
+    public float spinAccelSpeed = 12f;
+    [Range(0f, 1f)]
+    public float sectionLevel;
 
     [Header("наклон")]
     private float tilt_reverseTimer;
@@ -26,6 +46,12 @@ public class GameEffects : MonoBehaviour
     public float tiltVelocity = 15f;
     private float currentTilt;
     private float targetTilt;
+
+    [Header("Поворот по Y")]
+    public float maxYawAngle = 15f;
+    public float yawSpeed = 3f;
+    public bool scaleYawBySpinSpeed = true;
+    private float currentYaw;
 
     [Header("Анимация после смерти")]
     public float outroSpinSpeed = 65f;
@@ -39,8 +65,27 @@ public class GameEffects : MonoBehaviour
     private float flashAlpha;
     public bool flash = false;
 
+    [Header("Перелив цвета")]
+    public bool enableForegroundShimmer = true;
+    public bool syncBackgroundColors = true;
+    public Color colorA = new Color32(255, 166, 69, 255);
+    public Color colorB = new Color32(0, 216, 114, 255);
+    public float colorTransitionSpeed = 1f;
+    [Range(0f, 1f)]
+    public float bgBrightness = 0.22f;
+    [Range(0f, 1f)]
+    public float bgAltBrightness = 0.09f;
+
+    private float colorPhase;
+    private Color initialForegroundColor;
+    private Color initialBgColor;
+    private Color initialBgAltColor;
+    private bool hasSavedInitialColors;
+    private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+
     [Header("Авто-пульс")]
     public float amplitude = 0.65f;
+    public float maxSectionPulseBoost = 0.5f;
     [Range(1.05f, 1.6f)]
     public float beatSensitivity = 1.22f;
     public float pulseGrowth = 40f;
@@ -55,12 +100,39 @@ public class GameEffects : MonoBehaviour
     private float beatCooldown;
     private bool isInitialized;
 
-    void Start()
+    void Awake()
     {
         if (audioSource == null)
             audioSource = GetComponent<AudioSource>();
 
-        spinDir = 1;
+        if (intensityAnalyzer == null)
+            intensityAnalyzer = GetComponent<IntensityAnalyzer>();
+
+        if (intensityAnalyzer != null && intensityAnalyzer.source == null)
+            intensityAnalyzer.source = audioSource;
+    }
+
+    void Start()
+    {
+        if (map != null)
+        {
+            if (mat_Foreground == null) mat_Foreground = map.mat_Foreground;
+            if (mat_Background == null) mat_Background = map.mat_Background;
+            if (mat_BackgroundAlt == null) mat_BackgroundAlt = map.mat_BackgroundAlt;
+        }
+
+        if (mat_Foreground != null) initialForegroundColor = GetMaterialColor(mat_Foreground);
+        if (mat_Background != null) initialBgColor = GetMaterialColor(mat_Background);
+        if (mat_BackgroundAlt != null) initialBgAltColor = GetMaterialColor(mat_BackgroundAlt);
+        hasSavedInitialColors = true;
+
+        sfxSource = gameObject.AddComponent<AudioSource>();
+        sfxSource.playOnAwake = false;
+        restartSound = gameObject.AddComponent<AudioSource>();
+        restartSound.playOnAwake = false;
+
+        spinDir = 1f;
+        currentSpeedMagnitude = minSpinSpeed;
         tilt_reverseTimer = 10f;
         currentTilt = -25f;
         targetTilt = -25f;
@@ -78,7 +150,7 @@ public class GameEffects : MonoBehaviour
         flashAlpha = 0f;
         isInitialized = false;
         flash = false;
-        flashTimer = 0;
+        flashTimer = 0f;
         targetPulse = 0f;
         beatCooldown = 0f;
         reverseTimer = 0f;
@@ -92,9 +164,25 @@ public class GameEffects : MonoBehaviour
     {
         if (audioSource != null && audioSource.clip != null)
         {
-            audioSource.time = Random.Range(0f, Mathf.Max(0f, audioSource.clip.length - 0.1f));
-            if (!audioSource.isPlaying)
-                audioSource.Play();
+            audioSource.time = Random.Range(0f, Mathf.Max(0f, audioSource.clip.length - audioSource.clip.length / 2));
+            audioSource.volume = musicVolume;
+            audioSource.Play();
+        }
+    }
+
+    public void PlayDeathSound()
+    {
+        if (sfxSource != null && deathClip != null)
+        {
+            sfxSource.PlayOneShot(deathClip, deathVolume);
+        }
+    }
+
+    public void PlayRestartSound()
+    {
+        if (restartSound != null && restartClip != null)
+        {
+            restartSound.PlayOneShot(restartClip, restartVolume);
         }
     }
 
@@ -105,12 +193,12 @@ public class GameEffects : MonoBehaviour
             flashTimer += Time.deltaTime;
             if (flashTimer >= flashDuration)
             {
-                flashAlpha = 0;
+                flashAlpha = 0f;
             }
             if (!flash)
             {
                 flashAlpha = flashMaxAlpha;
-                flash = true;   
+                flash = true;
             }
         }
 
@@ -119,26 +207,81 @@ public class GameEffects : MonoBehaviour
             if (audioSource != null && audioSource.isPlaying)
                 audioSource.Stop();
 
+            sectionLevel = 0f;
+
             if (spawner.atLevelMenu)
             {
                 currentPulse = Mathf.Lerp(currentPulse, 0f, Time.deltaTime * pulseDecay);
                 currentSpin = Mathf.Repeat(currentSpin + outroSpinSpeed * Time.deltaTime, 360f);
                 currentTilt = Mathf.MoveTowards(currentTilt, 0f, outroTiltSpeed * Time.deltaTime);
+                currentYaw = Mathf.MoveTowards(currentYaw, 0f, outroTiltSpeed * Time.deltaTime);
 
                 transform.localRotation = Quaternion.Euler(0, 0, currentSpin);
                 if (cameraPivot != null)
-                    cameraPivot.transform.localRotation = Quaternion.Euler(currentTilt, 0, 0);
+                    cameraPivot.transform.localRotation = Quaternion.Euler(currentTilt, currentYaw, 0f);
             }
             return;
         }
 
+        UpdateArenaColors();
         UpdateSpin();
         UpdateTilt();
+        UpdateYaw();
         UpdateAutoAudioPulse();
 
         transform.localRotation = Quaternion.Euler(0, 0, currentSpin);
         if (cameraPivot != null)
-            cameraPivot.transform.localRotation = Quaternion.Euler(currentTilt, 0, 0);
+            cameraPivot.transform.localRotation = Quaternion.Euler(currentTilt, currentYaw, 0f);
+    }
+
+    void UpdateArenaColors()
+    {
+        if (!enableForegroundShimmer || mat_Foreground == null) return;
+
+        colorPhase += Time.deltaTime * colorTransitionSpeed;
+        float t = Mathf.PingPong(colorPhase, 1f);
+        Color fgColor = Color.Lerp(colorA, colorB, t);
+        SetMaterialColor(mat_Foreground, fgColor);
+
+        if (syncBackgroundColors)
+        {
+            if (mat_Background != null)
+            {
+                Color bg1 = fgColor * bgBrightness;
+                bg1.a = 1f;
+                SetMaterialColor(mat_Background, bg1);
+            }
+
+            if (mat_BackgroundAlt != null)
+            {
+                Color bg2 = fgColor * bgAltBrightness;
+                bg2.a = 1f;
+                SetMaterialColor(mat_BackgroundAlt, bg2);
+            }
+        }
+    }
+
+    Color GetMaterialColor(Material mat)
+    {
+        if (mat.HasProperty(BaseColorId))
+            return mat.GetColor(BaseColorId);
+        return mat.color;
+    }
+
+    void SetMaterialColor(Material mat, Color color)
+    {
+        if (mat.HasProperty(BaseColorId))
+            mat.SetColor(BaseColorId, color);
+        mat.color = color;
+    }
+
+    void OnDestroy()
+    {
+        if (!hasSavedInitialColors) return;
+
+        if (mat_Foreground != null) SetMaterialColor(mat_Foreground, initialForegroundColor);
+        if (mat_Background != null) SetMaterialColor(mat_Background, initialBgColor);
+        if (mat_BackgroundAlt != null) SetMaterialColor(mat_BackgroundAlt, initialBgAltColor);
     }
 
     void OnGUI()
@@ -154,24 +297,40 @@ public class GameEffects : MonoBehaviour
     void UpdateSpin()
     {
         reverseTimer -= Time.deltaTime;
-        if (reverseTimer <= 0)
+        if (reverseTimer <= 0f)
         {
             spinDir = -spinDir;
-            currentSpinSpeed = Random.Range(minSpinSpeed, maxSpinSpeed) * spinDir;
             reverseTimer = Random.Range(minReverseTime, maxReverseTime);
         }
+
+        sectionLevel = (intensityAnalyzer != null) ? intensityAnalyzer.SectionLevel : 0f;
+
+        float targetMagnitude = Mathf.Lerp(minSpinSpeed, maxSpinSpeed, sectionLevel);
+        currentSpeedMagnitude = Mathf.Lerp(currentSpeedMagnitude, targetMagnitude, Time.deltaTime * spinAccelSpeed);
+
+        currentSpinSpeed = currentSpeedMagnitude * spinDir;
         currentSpin = Mathf.Repeat(currentSpin + currentSpinSpeed * Time.deltaTime, 360f);
     }
 
     void UpdateTilt()
     {
         tilt_reverseTimer -= Time.deltaTime;
-        if (tilt_reverseTimer <= 0)
+        if (tilt_reverseTimer <= 0f)
         {
             tilt_reverseTimer = Random.Range(minReverseTime, maxReverseTime);
             targetTilt = Random.Range(minTilt, maxTilt);
         }
         currentTilt = Mathf.MoveTowards(currentTilt, targetTilt, tiltVelocity * Time.deltaTime);
+    }
+
+    void UpdateYaw()
+    {
+        float dirFactor = scaleYawBySpinSpeed
+            ? (currentSpinSpeed / Mathf.Max(0.01f, maxSpinSpeed))
+            : Mathf.Sign(currentSpinSpeed);
+
+        float targetYaw = -dirFactor * maxYawAngle;
+        currentYaw = Mathf.Lerp(currentYaw, targetYaw, Time.deltaTime * yawSpeed);
     }
 
     void UpdateAutoAudioPulse()
@@ -214,7 +373,8 @@ public class GameEffects : MonoBehaviour
         if (beatCooldown <= 0f && isRising && isAboveFloor && ratio >= beatSensitivity)
         {
             float strength = Mathf.Clamp(ratio / (beatSensitivity * 1.35f), 0.75f, 1.0f);
-            targetPulse = amplitude * strength;
+            float sectionBoost = 1f + Mathf.InverseLerp(0.5f, 1f, sectionLevel) * maxSectionPulseBoost;
+            targetPulse = amplitude * sectionBoost * strength;
             beatCooldown = minBeatInterval;
         }
 

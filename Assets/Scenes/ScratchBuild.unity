@@ -132,6 +132,7 @@ GameObject:
   - component: {fileID: 548359079}
   - component: {fileID: 548359078}
   - component: {fileID: 548359077}
+  - component: {fileID: 548359080}
   - component: {fileID: 548359076}
   m_Layer: 0
   m_Name: Game
@@ -177,7 +178,8 @@ MonoBehaviour:
   baseCoreScale: 1
   coreTransform: {fileID: 0}
   rIn_sectors: 0
-  rOut_sectors: 60
+  rOut_sectors: 240
+  sectorSwapInterval: 1
   revertTime: 0.5
   rIn_idle: 5.88
   rOut_idle: 6
@@ -192,7 +194,7 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 8300000, guid: bf9c03e7f3d7b3a4fbae36402ae4a309, type: 3}
+  m_Resource: {fileID: 8300000, guid: 0cac9333984b5e94c8a55d5bdf16be62, type: 3}
   m_PlayOnAwake: 1
   m_Volume: 0.354
   m_Pitch: 1
@@ -293,21 +295,42 @@ MonoBehaviour:
   spawner: {fileID: 548359078}
   map: {fileID: 548359074}
   cameraPivot: {fileID: 2007752183}
+  intensityAnalyzer: {fileID: 548359080}
+  mat_Foreground: {fileID: 2100000, guid: 8fefa256a2d7e7442a3a8e5473cd5f84, type: 2}
+  mat_Background: {fileID: 2100000, guid: 935b7f6e430ec5e44aa6b6f13ab1d82a, type: 2}
+  mat_BackgroundAlt: {fileID: 2100000, guid: 6f06dbfb8e4ca674ba2b4f4452e62bbb, type: 2}
   audioSource: {fileID: 548359076}
+  musicVolume: 0.753
+  deathClip: {fileID: 8300000, guid: 773b69eefa043b749ad31f19525d3ba3, type: 3}
+  deathVolume: 0.664
+  restartVolume: 6.85
+  restartClip: {fileID: 8300000, guid: b20bd26c301bbe741b8f6bae76029da6, type: 3}
   minReverseTime: 6
   maxReverseTime: 18
-  maxSpinSpeed: 100
-  minSpinSpeed: 30
-  minTilt: -45
-  maxTilt: 0
+  minSpinSpeed: 10
+  maxSpinSpeed: 160
+  spinAccelSpeed: 12
+  sectionLevel: 0
+  minTilt: -30
+  maxTilt: -15
   tiltVelocity: 15
+  maxYawAngle: 35
+  yawSpeed: 2
+  scaleYawBySpinSpeed: 1
   outroSpinSpeed: 65
   outroTiltSpeed: 45
   flashDuration: 0.08
   flashTimer: 0
   flashMaxAlpha: 1
   flash: 0
-  amplitude: 0.65
+  enableForegroundShimmer: 1
+  syncBackgroundColors: 1
+  colorA: {r: 1, g: 0.65020347, b: 0.2688679, a: 1}
+  colorB: {r: 0, g: 0.8470589, b: 0.44705886, a: 1}
+  colorTransitionSpeed: 0.8
+  bgBrightness: 0.22
+  bgAltBrightness: 0.09
+  amplitude: 0.7
   beatSensitivity: 1.22
   pulseGrowth: 40
   pulseDecay: 4.5
@@ -330,12 +353,14 @@ MonoBehaviour:
   map: {fileID: 548359074}
   player: {fileID: 548359079}
   gameEffects: {fileID: 548359077}
-  base_spawnrange: 30
+  base_spawnrange: 60
+  firstWaveSpawnRange: 15
   waveGap: 5
   material: {fileID: 2100000, guid: 8fefa256a2d7e7442a3a8e5473cd5f84, type: 2}
   base_thickness: 1
   base_speed: 8
   deathFreezeDuration: 1
+  menuInputDelay: 0.4
 --- !u!114 &548359079
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -350,19 +375,49 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Player
   gameEffects: {fileID: 548359077}
   spawner: {fileID: 548359078}
+  map: {fileID: 0}
   mat_Foreground: {fileID: 2100000, guid: 8fefa256a2d7e7442a3a8e5473cd5f84, type: 2}
   side: 0.25
   radius: 1.4
   angle: 0
   maxTilt: 30
-  tiltSpeed: 45
+  tiltSpeed: 20
   speed: 435
   deathDuration: 1.5
   waveCount: 8
   waveMaxScale: 3.7
   waveThickness: 0.09
-  radius_Idle: 6.7
-  revert_speed: 10
+--- !u!114 &548359080
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 548359069}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c75c2c6295ea66a43b52acba8a5bb17c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::IntensityAnalyzer
+  source: {fileID: 548359076}
+  kickRiseThreshold: 0.5
+  sectionWindowSec: 4
+  minSectionSec: 2
+  segPenalty: 0.01
+  kickSegWeight: 1.5
+  snapSec: 3.5
+  leadSec: 0.12
+  releaseSec: 0.5
+  kickLevelWeight: 0.1
+  fluxW: 0.1
+  hatW: 0.1
+  bassW: 0.15
+  loudW: 0.25
+  midW: 0.4
+  levelRefMinSec: 8
+  levelLowPct: 0.1
+  levelHighPct: 0.75
+  pulseAmount: 0.25
 --- !u!1 &1012085861
 GameObject:
   m_ObjectHideFlags: 0
