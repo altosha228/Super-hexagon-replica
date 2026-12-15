@@ -336,8 +336,13 @@ MonoBehaviour:
   snapBlendDuration: 0.08
   bgBrightness: 0.22
   bgAltBrightness: 0.09
+  pulseColorOnDrop: 0
+  dropPulseStyle: 1
+  pulseAccentColor: {r: 1, g: 1, b: 1, a: 1}
+  pulseSectionThreshold: 0.65
+  pulseColorStrength: 0.65
   amplitude: 0.8
-  maxSectionPulseBoost: 0.5
+  maxSectionPulseBoost: 0.7
   pulseSmooth: 40
   pulseDecay: 4.5
   currentPulse: 0
@@ -436,8 +441,8 @@ MonoBehaviour:
     kickMinGapSec: 0.14
     kickFloorRel: 0.61
     kickAttackSec: 0.024
-    kickDecaySec: 0.12
-    kickLeadSec: 0.03
+    kickDecaySec: 0.18
+    kickLeadSec: 0.05
   overrides: []
 --- !u!114 &548359081
 MonoBehaviour:
@@ -455,6 +460,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 24c252648134dcb47862246176d2dd83, type: 2}
   - {fileID: 11400000, guid: 4270647386f176c4ebded04e433229bb, type: 2}
   - {fileID: 11400000, guid: b96a4018be4147e4b89b72e95f13597f, type: 2}
+  - {fileID: 11400000, guid: 92d6c4c83caea3740a2458e72089e778, type: 2}
   currentIndex: 0
   spawner: {fileID: 548359078}
   gameEffects: {fileID: 548359077}

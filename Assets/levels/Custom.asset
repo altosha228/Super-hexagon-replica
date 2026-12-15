@@ -12,22 +12,29 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ba0a570aaa97f534a818aae5c8523b8a, type: 3}
   m_Name: Custom
   m_EditorClassIdentifier: Assembly-CSharp::LevelData
-  levelName: 
-  difficulty: 
-  music: {fileID: 0}
+  levelName: custom
+  difficulty: custom
+  music: {fileID: 8300000, guid: 3832ed2806f245945982ca38d4773070, type: 3}
   colorMode: 0
   shimmerColors:
-  - {r: 1, g: 0.6509804, b: 0.27058825, a: 1}
-  - {r: 0, g: 0.84705883, b: 0.44705883, a: 1}
+  - {r: 1, g: 0.5235849, b: 0.9939438, a: 1}
+  - {r: 0.1745283, g: 1, b: 0.9429196, a: 1}
+  - {r: 0.21246292, g: 1, b: 0.17647058, a: 1}
+  - {r: 0.9812444, g: 1, b: 0.17647058, a: 1}
   loopColors: 1
-  colorTransitionSpeed: 1
-  colorStepInterval: 2
+  colorTransitionSpeed: 0.25
+  colorStepInterval: 0.25
   snapBlendDuration: 0.08
+  pulseColorOnDrop: 1
+  dropPulseStyle: 2
+  pulseAccentColor: {r: 1, g: 1, b: 1, a: 1}
+  pulseSectionThreshold: 0.86
+  pulseColorStrength: 1
   minTilt: -45
   maxTilt: 0
-  maxYawAngle: 15
+  maxYawAngle: 30
   base_speed: 8
-  scaleWithSpeedSection: 0
+  scaleWithSpeedSection: 1
   sectionSpeedMultiplier: 0.5
   playerMinSpeed: 435
   minSpinSpeed: 35

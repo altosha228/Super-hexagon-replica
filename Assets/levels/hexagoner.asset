@@ -23,6 +23,11 @@ MonoBehaviour:
   colorTransitionSpeed: 1
   colorStepInterval: 3
   snapBlendDuration: 0.08
+  pulseColorOnDrop: 0
+  dropPulseStyle: 1
+  pulseAccentColor: {r: 1, g: 1, b: 1, a: 1}
+  pulseSectionThreshold: 0.65
+  pulseColorStrength: 0.65
   minTilt: -30
   maxTilt: -15
   maxYawAngle: 35
