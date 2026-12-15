@@ -9,12 +9,12 @@ public class IntensityAnalyzer : MonoBehaviour
     public class Settings
     {
         [Header("Признаки")]
-        public float kickRiseThreshold = 0.5f; // чувствительность плотности кика (для уровня секций)
+        public float kickRiseThreshold = 7f; // чувствительность плотности кика (для уровня секций)
 
         [Header("Секции")]
         public float sectionWindowSec = 4f;    // окно для пульсации
         public float minSectionSec    = 3f;    // мин. длина секции
-        public float segPenalty       = 0.01f; // выше -> меньше секций, ниже -> больше
+        public float segPenalty       = 0.005f; // выше -> меньше секций, ниже -> больше
         public float kickSegWeight    = 1.5f;  // вес плотности кика при поиске границ
         public float snapSec          = 3.5f;  // радиус подгонки границы под резкий скачок
         public float leadSec          = 0.12f; // подъём ДО дропа
@@ -34,14 +34,14 @@ public class IntensityAnalyzer : MonoBehaviour
         [Range(0.5f, 1)] public float levelHighPct = 0.75f; // этот перцентиль -> 1.0
 
         [Header("Бочка (пульс)")]
-        public float kickLoHz        = 35f;    // нижняя граница полосы бочки
-        public float kickHiHz        = 110f;   // верхняя граница полосы бочки
-        public float kickRiseDb      = 7f;     // насколько резко должна вырасти огибающая (дБ). Выше -> меньше ударов
+        public float kickLoHz        = 19.5f;    // нижняя граница полосы бочки
+        public float kickHiHz        = 38.6f;   // верхняя граница полосы бочки
+        public float kickRiseDb      = 10.4f;     // насколько резко должна вырасти огибающая (дБ). Выше -> меньше ударов
         public float kickMinGapSec   = 0.14f;  // мин. интервал между ударами
-        public float kickFloorRel    = 0.25f;  // мин. громкость удара относительно p95 баса
-        public float kickAttackSec   = 0.012f; // нарастание пульса
-        public float kickDecaySec    = 0.12f;  // затухание пульса
-        public float kickLeadSec     = 0f;     // >0 пульс раньше звука, <0 позже
+        public float kickFloorRel    = 0.61f;  // мин. громкость удара относительно p95 баса
+        public float kickAttackSec   = 0.024f; // нарастание пульса
+        public float kickDecaySec    = 0.18f;  // затухание пульса
+        public float kickLeadSec     = 0.5f;     // >0 пульс раньше звука, <0 позже
 
         public Settings Clone() { return (Settings)MemberwiseClone(); }
     }

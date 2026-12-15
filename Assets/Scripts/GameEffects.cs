@@ -107,11 +107,11 @@ public class GameEffects : MonoBehaviour
     private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
     [Header("Пульс на бочку")]
-    public float amplitude = 0.65f;
-    public float maxSectionPulseBoost = 0.5f;
+    public float amplitude = 0.8f;
+    public float maxSectionPulseBoost = 0.6f;
     [Tooltip("Мягкость пульса: меньше = плавнее и ленивее, больше = резче")]
-    public float pulseSmooth = 35f;
-    public float pulseDecay = 6f;
+    public float pulseSmooth = 40f;
+    public float pulseDecay = 4.5f;
     [HideInInspector] public float currentPulse;
 
     void Awake()
