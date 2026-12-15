@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -36,6 +37,9 @@ public class Wall_spawner : MonoBehaviour
     public float deathFreezeDuration = 0.8f;
     private float gameOverTimer;
     public float menuInputDelay = 0.4f;
+
+    private readonly List<Wall> activeWalls = new List<Wall>(128);
+    private readonly Stack<Wall> wallPool = new Stack<Wall>(128);
 
     void Start()
     {
@@ -99,14 +103,17 @@ public class Wall_spawner : MonoBehaviour
         atLevelMenu = false;
         gameOverTimer = 0f;
 
-        for (int i = transform.childCount - 1; i >= 0; i--)
+        for (int i = activeWalls.Count - 1; i >= 0; i--)
         {
-            Transform child = transform.GetChild(i);
-            if (child.GetComponent<Wall>() != null)
+            Wall w = activeWalls[i];
+            if (w != null && !w.isPooled)
             {
-                Destroy(child.gameObject);
+                w.isPooled = true;
+                w.gameObject.SetActive(false);
+                wallPool.Push(w);
             }
         }
+        activeWalls.Clear();
 
         if (player != null)
             player.Revive();
@@ -119,6 +126,24 @@ public class Wall_spawner : MonoBehaviour
 
         UpdateWallSpeed();
         SpawnInitialWaves();
+    }
+
+    internal void ReturnToPool(Wall wall)
+    {
+        if (wall == null || wall.isPooled) return;
+
+        wall.isPooled = true;
+        wall.gameObject.SetActive(false);
+
+        int idx = activeWalls.IndexOf(wall);
+        if (idx >= 0)
+        {
+            int last = activeWalls.Count - 1;
+            activeWalls[idx] = activeWalls[last];
+            activeWalls.RemoveAt(last);
+        }
+
+        wallPool.Push(wall);
     }
 
     void SpawnInitialWaves()
@@ -254,9 +279,25 @@ public class Wall_spawner : MonoBehaviour
 
     void spawnSignleWall(int sector_index, float spawn_radius, float thickness, float speed)
     {
-        GameObject wallObj = new GameObject("wall");
-        wallObj.transform.SetParent(this.transform, false);
-        Wall wall = wallObj.AddComponent<Wall>();
+        Wall wall = null;
+        while (wallPool.Count > 0 && wall == null)
+        {
+            wall = wallPool.Pop();
+        }
+
+        if (wall == null)
+        {
+            GameObject wallObj = new GameObject("wall");
+            wallObj.transform.SetParent(this.transform, false);
+            wall = wallObj.AddComponent<Wall>();
+        }
+        else
+        {
+            wall.gameObject.SetActive(true);
+        }
+
+        wall.isPooled = false;
+        activeWalls.Add(wall);
 
         float rOut = spawn_radius + thickness;
         if (rOut > waveMaxROut) waveMaxROut = rOut;

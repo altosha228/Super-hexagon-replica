@@ -6,6 +6,13 @@ public enum ColorChangeMode
     IntervalSnap   // резкая смена через фиксированный интервал
 }
 
+public enum DropPulseColorStyle
+{
+    AccentColor,      // вспышка в отдельный акцентный цвет
+    BrightnessBoost,  // вспышка яркости текущего цвета (к белому)
+    NextPaletteColor  // подскок к следующему цвету из палитры
+}
+
 [CreateAssetMenu(fileName = "NewLevel", menuName = "SuperHexagon/Level Data")]
 public class LevelData : ScriptableObject
 {
@@ -29,6 +36,15 @@ public class LevelData : ScriptableObject
     public float colorStepInterval = 2f;
     [Tooltip("Длительность резкого перехода в секундах (0 = мгновенно, 0.08 = быстрый щелчок)")]
     public float snapBlendDuration = 0.08f;
+
+    [Header("Пульс цвета на дропе (опция)")]
+    public bool pulseColorOnDrop = false;
+    public DropPulseColorStyle dropPulseStyle = DropPulseColorStyle.BrightnessBoost;
+    public Color pulseAccentColor = Color.white;
+    [Range(0f, 1f), Tooltip("Минимальный sectionLevel трека, при котором включается цветовой пульс (0.6-0.75 = только припев/дроп)")]
+    public float pulseSectionThreshold = 0.65f;
+    [Range(0f, 1f), Tooltip("Максимальная сила окрашивания на пике бочки")]
+    public float pulseColorStrength = 0.65f;
 
     [Header("Камера (наклон)")]
     public float minTilt = -45f;

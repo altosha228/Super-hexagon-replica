@@ -83,10 +83,22 @@ public class GameEffects : MonoBehaviour
     [Range(0f, 1f)]
     public float bgAltBrightness = 0.09f;
 
+    [Header("Пульс цвета на дропе (опция)")]
+    public bool pulseColorOnDrop = false;
+    public DropPulseColorStyle dropPulseStyle = DropPulseColorStyle.BrightnessBoost;
+    public Color pulseAccentColor = Color.white;
+    [Range(0f, 1f)]
+    public float pulseSectionThreshold = 0.65f;
+    [Range(0f, 1f)]
+    public float pulseColorStrength = 0.65f;
+
     private float colorPhase;
     private float snapTimer;
     private int currentColorIdx;
     private int snapDir = 1;
+    private float prevKickPulse;
+    private float kickStepCooldown;
+    private Color baseFgColor;
     private Color currentFgColor;
     private Color initialForegroundColor;
     private Color initialBgColor;
@@ -99,7 +111,7 @@ public class GameEffects : MonoBehaviour
     public float maxSectionPulseBoost = 0.5f;
     [Tooltip("Мягкость пульса: меньше = плавнее и ленивее, больше = резче")]
     public float pulseSmooth = 35f;
-    public float pulseDecay = 6f; // как быстро гаснет пульс, когда музыка не играет
+    public float pulseDecay = 6f;
     [HideInInspector] public float currentPulse;
 
     void Awake()
@@ -126,6 +138,7 @@ public class GameEffects : MonoBehaviour
         if (mat_Foreground != null)
         {
             initialForegroundColor = GetMaterialColor(mat_Foreground);
+            baseFgColor = initialForegroundColor;
             currentFgColor = initialForegroundColor;
         }
         if (mat_Background != null) initialBgColor = GetMaterialColor(mat_Background);
@@ -134,7 +147,8 @@ public class GameEffects : MonoBehaviour
 
         if (shimmerColors != null && shimmerColors.Length > 0)
         {
-            currentFgColor = shimmerColors[0];
+            baseFgColor = shimmerColors[0];
+            currentFgColor = baseFgColor;
             ApplyPaletteImmediate();
         }
 
@@ -163,9 +177,14 @@ public class GameEffects : MonoBehaviour
         flash = false;
         flashTimer = 0f;
         currentPulse = 0f;
+        prevKickPulse = 0f;
+        kickStepCooldown = 0f;
         reverseTimer = 0f;
         tilt_reverseTimer = 2f;
         targetTilt = Random.Range(minTilt, maxTilt);
+
+        currentFgColor = baseFgColor;
+        ApplyPaletteImmediate();
 
         PlayRandomMusic();
     }
@@ -222,6 +241,12 @@ public class GameEffects : MonoBehaviour
             if (spawner.atLevelMenu)
             {
                 currentPulse = Mathf.Lerp(currentPulse, 0f, Time.deltaTime * pulseDecay);
+                if (pulseColorOnDrop)
+                {
+                    currentFgColor = Color.Lerp(currentFgColor, baseFgColor, Time.deltaTime * pulseDecay);
+                    ApplyPaletteImmediate();
+                }
+
                 currentSpin = Mathf.Repeat(currentSpin + outroSpinSpeed * Time.deltaTime, 360f);
                 currentTilt = Mathf.MoveTowards(currentTilt, 0f, outroTiltSpeed * Time.deltaTime);
                 currentYaw = Mathf.MoveTowards(currentYaw, 0f, outroTiltSpeed * Time.deltaTime);
@@ -233,11 +258,11 @@ public class GameEffects : MonoBehaviour
             return;
         }
 
-        UpdateArenaColors();
         UpdateSpin();
         UpdateTilt();
         UpdateYaw();
         UpdateKickPulse();
+        UpdateArenaColors();
 
         transform.localRotation = Quaternion.Euler(0, 0, currentSpin);
         if (cameraPivot != null)
@@ -250,55 +275,104 @@ public class GameEffects : MonoBehaviour
         if (shimmerColors == null || shimmerColors.Length == 0) return;
 
         int count = shimmerColors.Length;
+        bool inDropKickMode = pulseColorOnDrop
+            && dropPulseStyle == DropPulseColorStyle.NextPaletteColor
+            && sectionLevel >= pulseSectionThreshold;
 
         if (count == 1)
         {
-            currentFgColor = shimmerColors[0];
+            baseFgColor = shimmerColors[0];
         }
-        else if (colorMode == ColorChangeMode.SmoothShimmer)
+        else if (inDropKickMode)
         {
-            colorPhase += Time.deltaTime * colorTransitionSpeed;
+            kickStepCooldown -= Time.deltaTime;
+            float kickNow = (intensityAnalyzer != null) ? intensityAnalyzer.KickPulse : 0f;
 
-            if (loopColors)
+            if (kickStepCooldown <= 0f && kickNow > 0.35f && kickNow - prevKickPulse > 0.15f)
             {
-                float pos = Mathf.Repeat(colorPhase, count);
-                int idxA = Mathf.FloorToInt(pos);
-                int idxB = (idxA + 1) % count;
-                currentFgColor = Color.Lerp(shimmerColors[idxA], shimmerColors[idxB], pos - idxA);
-            }
-            else
-            {
-                float pos = Mathf.PingPong(colorPhase, count - 1);
-                int idxA = Mathf.Min(Mathf.FloorToInt(pos), count - 2);
-                currentFgColor = Color.Lerp(shimmerColors[idxA], shimmerColors[idxA + 1], pos - idxA);
-            }
-        }
-        else // ColorChangeMode.IntervalSnap
-        {
-            snapTimer += Time.deltaTime;
-            float interval = Mathf.Max(0.05f, colorStepInterval);
-
-            if (snapTimer >= interval)
-            {
-                snapTimer -= interval;
                 AdvanceSnapColor(count);
+                kickStepCooldown = 0.12f;
             }
+            prevKickPulse = kickNow;
 
             currentColorIdx = Mathf.Clamp(currentColorIdx, 0, count - 1);
-            Color targetColor = shimmerColors[currentColorIdx];
+            baseFgColor = shimmerColors[currentColorIdx];
+        }
+        else
+        {
+            prevKickPulse = 0f;
 
-            if (snapBlendDuration <= 0.001f)
+            if (colorMode == ColorChangeMode.SmoothShimmer)
             {
-                currentFgColor = targetColor;
+                colorPhase += Time.deltaTime * colorTransitionSpeed;
+
+                if (loopColors)
+                {
+                    float pos = Mathf.Repeat(colorPhase, count);
+                    int idxA = Mathf.FloorToInt(pos);
+                    int idxB = (idxA + 1) % count;
+                    baseFgColor = Color.Lerp(shimmerColors[idxA], shimmerColors[idxB], pos - idxA);
+                }
+                else
+                {
+                    float pos = Mathf.PingPong(colorPhase, count - 1);
+                    int idxA = Mathf.Min(Mathf.FloorToInt(pos), count - 2);
+                    baseFgColor = Color.Lerp(shimmerColors[idxA], shimmerColors[idxA + 1], pos - idxA);
+                }
+
+                currentColorIdx = Mathf.FloorToInt(Mathf.Repeat(colorPhase, count));
             }
-            else
+            else // ColorChangeMode.IntervalSnap
             {
-                float t = Mathf.Clamp01(Time.deltaTime / snapBlendDuration);
-                currentFgColor = Color.Lerp(currentFgColor, targetColor, t);
+                snapTimer += Time.deltaTime;
+                float interval = Mathf.Max(0.05f, colorStepInterval);
+
+                if (snapTimer >= interval)
+                {
+                    snapTimer -= interval;
+                    AdvanceSnapColor(count);
+                }
+
+                currentColorIdx = Mathf.Clamp(currentColorIdx, 0, count - 1);
+                Color targetColor = shimmerColors[currentColorIdx];
+
+                if (snapBlendDuration <= 0.001f)
+                {
+                    baseFgColor = targetColor;
+                }
+                else
+                {
+                    float t = Mathf.Clamp01(Time.deltaTime / snapBlendDuration);
+                    baseFgColor = Color.Lerp(baseFgColor, targetColor, t);
+                }
             }
         }
 
+        currentFgColor = ApplyDropPulseTint(baseFgColor);
         ApplyPaletteImmediate();
+    }
+
+    Color ApplyDropPulseTint(Color baseColor)
+    {
+        if (!pulseColorOnDrop || sectionLevel < pulseSectionThreshold)
+            return baseColor;
+
+        if (dropPulseStyle == DropPulseColorStyle.NextPaletteColor)
+            return baseColor;
+
+        float sectionGate = Mathf.InverseLerp(pulseSectionThreshold, Mathf.Min(1f, pulseSectionThreshold + 0.05f), sectionLevel);
+        float maxExpectedPulse = Mathf.Max(0.0001f, amplitude * (1f + maxSectionPulseBoost * 0.5f));
+        float pulseNorm = Mathf.Clamp01(currentPulse / maxExpectedPulse);
+        float blend = pulseNorm * pulseColorStrength * sectionGate;
+
+        if (blend <= 0.001f)
+            return baseColor;
+
+        Color target = (dropPulseStyle == DropPulseColorStyle.AccentColor)
+            ? pulseAccentColor
+            : Color.Lerp(baseColor, Color.white, 0.85f);
+
+        return Color.Lerp(baseColor, target, blend);
     }
 
     void ApplyPaletteImmediate()
@@ -427,8 +501,6 @@ public class GameEffects : MonoBehaviour
         currentYaw = Mathf.Lerp(currentYaw, targetYaw, Time.deltaTime * yawSpeed);
     }
 
-    // Пульс = удары бочки, посчитанные заранее в IntensityAnalyzer.
-    // Форма (атака, затухание, сдвиг по времени, слабые удары) настраивается в Settings анализатора.
     void UpdateKickPulse()
     {
         if (audioSource == null || !audioSource.isPlaying || intensityAnalyzer == null)
@@ -440,7 +512,7 @@ public class GameEffects : MonoBehaviour
         float sectionBoost = 1f + Mathf.InverseLerp(0.5f, 1f, sectionLevel) * maxSectionPulseBoost;
         float target = amplitude * sectionBoost * intensityAnalyzer.KickPulse;
 
-        float k = 1f - Mathf.Exp(-pulseSmooth * Time.deltaTime); // не зависит от FPS
+        float k = 1f - Mathf.Exp(-pulseSmooth * Time.deltaTime);
         currentPulse = Mathf.Lerp(currentPulse, target, k);
     }
 
@@ -457,13 +529,22 @@ public class GameEffects : MonoBehaviour
         colorStepInterval = level.colorStepInterval;
         snapBlendDuration = level.snapBlendDuration;
 
+        pulseColorOnDrop = level.pulseColorOnDrop;
+        dropPulseStyle = level.dropPulseStyle;
+        pulseAccentColor = level.pulseAccentColor;
+        pulseSectionThreshold = level.pulseSectionThreshold;
+        pulseColorStrength = level.pulseColorStrength;
+
         colorPhase = 0f;
         snapTimer = 0f;
         currentColorIdx = 0;
         snapDir = 1;
+        prevKickPulse = 0f;
+        kickStepCooldown = 0f;
         if (shimmerColors != null && shimmerColors.Length > 0)
         {
-            currentFgColor = shimmerColors[0];
+            baseFgColor = shimmerColors[0];
+            currentFgColor = baseFgColor;
             ApplyPaletteImmediate();
         }
 

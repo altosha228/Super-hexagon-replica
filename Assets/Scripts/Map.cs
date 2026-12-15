@@ -14,6 +14,8 @@ public class Map : MonoBehaviour
     [Header("Core")]
     private MeshFilter coreMeshFilter;
     private MeshFilter coreFillMeshFilter;
+    private Mesh coreMesh;
+    private Mesh coreFillMesh;
     public float rIn = 0.88f;
     public float rOut = 1f;
     public float baseCoreScale = 1f;
@@ -38,15 +40,57 @@ public class Map : MonoBehaviour
     private float rOut_base;
     private float scale_at_death;
     private float idleT;
+    private float lastDrawnIdleT = -1f;
     private bool wasInMenu;
-    private Vector3[] vertices_core = new Vector3[24];
-    private Vector3[] vertices_fill = new Vector3[6];
+    private readonly Vector3[] vertices_core = new Vector3[24];
+    private readonly Vector3[] vertices_fill = new Vector3[6];
+
+    private static readonly float[] cosCore1 = new float[6];
+    private static readonly float[] sinCore1 = new float[6];
+    private static readonly float[] cosCore2 = new float[6];
+    private static readonly float[] sinCore2 = new float[6];
+    private static readonly float[] cosFill = new float[6];
+    private static readonly float[] sinFill = new float[6];
+    private static bool trigReady;
+
+    static void EnsureTrigCache()
+    {
+        if (trigReady) return;
+
+        float leftAngle = 60f;
+        float rightAngle = 0f;
+        for (int i = 0; i < 6; ++i)
+        {
+            float a1 = leftAngle * Mathf.Deg2Rad;
+            float a2 = rightAngle * Mathf.Deg2Rad;
+            cosCore1[i] = Mathf.Cos(a1);
+            sinCore1[i] = Mathf.Sin(a1);
+            cosCore2[i] = Mathf.Cos(a2);
+            sinCore2[i] = Mathf.Sin(a2);
+            leftAngle += 60f;
+            rightAngle += 60f;
+        }
+
+        float angle = 180f;
+        for (int i = 0; i < 6; ++i)
+        {
+            float a = angle * Mathf.Deg2Rad;
+            cosFill[i] = Mathf.Cos(a);
+            sinFill[i] = Mathf.Sin(a);
+            angle -= 60f;
+        }
+
+        trigReady = true;
+    }
 
     void Start()
     {
+        EnsureTrigCache();
+
         rIn_base = rIn;
         rOut_base = rOut;
         idleT = 0f;
+        lastDrawnIdleT = 0f;
 
         drawCore();
         drawCoreFill();
@@ -108,20 +152,26 @@ public class Map : MonoBehaviour
         }
 
         idleT = Mathf.MoveTowards(idleT, 1f, Time.deltaTime / Mathf.Max(0.001f, revertTime));
-        ApplyCoreRadiusByT();
-
-        float scale = Mathf.Lerp(scale_at_death, baseCoreScale, idleT);
-        SetCoreScale(scale);
+        if (!Mathf.Approximately(idleT, lastDrawnIdleT))
+        {
+            ApplyCoreRadiusByT();
+            float scale = Mathf.Lerp(scale_at_death, baseCoreScale, idleT);
+            SetCoreScale(scale);
+        }
     }
 
     void ShrinkToBase()
     {
         idleT = Mathf.MoveTowards(idleT, 0f, Time.deltaTime / Mathf.Max(0.001f, revertTime));
-        ApplyCoreRadiusByT();
+        if (!Mathf.Approximately(idleT, lastDrawnIdleT))
+        {
+            ApplyCoreRadiusByT();
+        }
     }
 
     void ApplyCoreRadiusByT()
     {
+        lastDrawnIdleT = idleT;
         rIn = Mathf.Lerp(rIn_base, rIn_idle, idleT);
         rOut = Mathf.Lerp(rOut_base, rOut_idle, idleT);
         rIn = Mathf.Min(rIn, rOut - 0.001f);
@@ -136,33 +186,19 @@ public class Map : MonoBehaviour
 
     void redrawCore(float rIn, float rOut)
     {
-        float leftAngle = 60f;
-        float rightAngle = 0f;
         for (int i = 0; i < 6; ++i)
         {
-            float a1 = leftAngle * Mathf.Deg2Rad;
-            float a2 = rightAngle * Mathf.Deg2Rad;
-
             int v = i * 4;
-            vertices_core[v] = new Vector3(rIn * Mathf.Cos(a1), rIn * Mathf.Sin(a1), 0);
-            vertices_core[v + 1] = new Vector3(rOut * Mathf.Cos(a1), rOut * Mathf.Sin(a1), 0);
-            vertices_core[v + 2] = new Vector3(rOut * Mathf.Cos(a2), rOut * Mathf.Sin(a2), 0);
-            vertices_core[v + 3] = new Vector3(rIn * Mathf.Cos(a2), rIn * Mathf.Sin(a2), 0);
-            leftAngle += 60;
-            rightAngle += 60;
+            vertices_core[v] = new Vector3(rIn * cosCore1[i], rIn * sinCore1[i], 0f);
+            vertices_core[v + 1] = new Vector3(rOut * cosCore1[i], rOut * sinCore1[i], 0f);
+            vertices_core[v + 2] = new Vector3(rOut * cosCore2[i], rOut * sinCore2[i], 0f);
+            vertices_core[v + 3] = new Vector3(rIn * cosCore2[i], rIn * sinCore2[i], 0f);
+
+            vertices_fill[i] = new Vector3(cosFill[i] * rIn, sinFill[i] * rIn, 0.005f);
         }
 
-        float angle = 180f;
-        for (int i = 0; i < 6; ++i)
-        {
-            float a = angle * Mathf.Deg2Rad;
-            vertices_fill[i] = new Vector3(Mathf.Cos(a) * rIn, Mathf.Sin(a) * rIn, 0.005f);
-            angle -= 60;
-        }
-        coreMeshFilter.mesh.vertices = vertices_core;
-        coreFillMeshFilter.mesh.vertices = vertices_fill;
-        coreMeshFilter.mesh.RecalculateBounds();
-        coreFillMeshFilter.mesh.RecalculateBounds();
+        coreMesh.vertices = vertices_core;
+        coreFillMesh.vertices = vertices_fill;
     }
 
     void drawCore()
@@ -170,21 +206,14 @@ public class Map : MonoBehaviour
         coreMeshFilter = CreateMeshChild("CoreRing", mat_Foreground);
         coreTransform = coreMeshFilter.transform;
 
-        Vector3[] vertices = new Vector3[24];
         int[] triangles = new int[36];
-
-        float leftAngle = 60f;
-        float rightAngle = 0f;
         for (int i = 0; i < 6; ++i)
         {
-            float a1 = leftAngle * Mathf.Deg2Rad;
-            float a2 = rightAngle * Mathf.Deg2Rad;
-
             int v = i * 4;
-            vertices[v] = new Vector3(rIn * Mathf.Cos(a1), rIn * Mathf.Sin(a1), 0);
-            vertices[v + 1] = new Vector3(rOut * Mathf.Cos(a1), rOut * Mathf.Sin(a1), 0);
-            vertices[v + 2] = new Vector3(rOut * Mathf.Cos(a2), rOut * Mathf.Sin(a2), 0);
-            vertices[v + 3] = new Vector3(rIn * Mathf.Cos(a2), rIn * Mathf.Sin(a2), 0);
+            vertices_core[v] = new Vector3(rIn * cosCore1[i], rIn * sinCore1[i], 0f);
+            vertices_core[v + 1] = new Vector3(rOut * cosCore1[i], rOut * sinCore1[i], 0f);
+            vertices_core[v + 2] = new Vector3(rOut * cosCore2[i], rOut * sinCore2[i], 0f);
+            vertices_core[v + 3] = new Vector3(rIn * cosCore2[i], rIn * sinCore2[i], 0f);
 
             int ind = i * 6;
             triangles[ind] = v + 0;
@@ -193,15 +222,15 @@ public class Map : MonoBehaviour
             triangles[ind + 3] = v + 0;
             triangles[ind + 4] = v + 2;
             triangles[ind + 5] = v + 3;
-
-            leftAngle += 60;
-            rightAngle += 60;
         }
-        Mesh mesh = new Mesh();
-        mesh.vertices = vertices;
-        mesh.triangles = triangles;
-        mesh.RecalculateNormals();
-        coreMeshFilter.mesh = mesh;
+
+        coreMesh = new Mesh();
+        coreMesh.MarkDynamic();
+        coreMesh.vertices = vertices_core;
+        coreMesh.triangles = triangles;
+        coreMesh.RecalculateNormals();
+        coreMesh.bounds = new Bounds(Vector3.zero, new Vector3(30f, 30f, 2f));
+        coreMeshFilter.mesh = coreMesh;
     }
 
     void drawCoreFill()
@@ -209,15 +238,11 @@ public class Map : MonoBehaviour
         coreFillMeshFilter = CreateMeshChild("CoreFill", mat_Background);
         coreFillMeshFilter.transform.SetParent(coreTransform, false);
 
-        Vector3[] vertices = new Vector3[6];
-        float radius = rIn;
-        float angle = 180f;
         for (int i = 0; i < 6; ++i)
         {
-            float a = angle * Mathf.Deg2Rad;
-            vertices[i] = new Vector3(Mathf.Cos(a) * radius, Mathf.Sin(a) * radius, 0.005f);
-            angle -= 60;
+            vertices_fill[i] = new Vector3(cosFill[i] * rIn, sinFill[i] * rIn, 0.005f);
         }
+
         int[] triangles = new int[]
         {
             0, 1, 2,
@@ -225,11 +250,14 @@ public class Map : MonoBehaviour
             0, 3, 4,
             0, 4, 5
         };
-        Mesh mesh = new Mesh();
-        mesh.vertices = vertices;
-        mesh.triangles = triangles;
-        mesh.RecalculateNormals();
-        coreFillMeshFilter.mesh = mesh;
+
+        coreFillMesh = new Mesh();
+        coreFillMesh.MarkDynamic();
+        coreFillMesh.vertices = vertices_fill;
+        coreFillMesh.triangles = triangles;
+        coreFillMesh.RecalculateNormals();
+        coreFillMesh.bounds = new Bounds(Vector3.zero, new Vector3(30f, 30f, 2f));
+        coreFillMeshFilter.mesh = coreFillMesh;
     }
 
     void drawSectors()
@@ -290,7 +318,13 @@ public class Map : MonoBehaviour
 
         MeshFilter mf = child.AddComponent<MeshFilter>();
         mr = child.AddComponent<MeshRenderer>();
-        mr.material = mat;
+        mr.sharedMaterial = mat;
         return mf;
+    }
+
+    void OnDestroy()
+    {
+        if (coreMesh != null) Destroy(coreMesh);
+        if (coreFillMesh != null) Destroy(coreFillMesh);
     }
 }

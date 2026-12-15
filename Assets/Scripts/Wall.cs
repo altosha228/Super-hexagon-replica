@@ -13,15 +13,24 @@ public class Wall : MonoBehaviour
     private float prevRIn;
 
     const float ANGLE_STEP = 60f;
+    private static readonly int[] sharedTriangles = new int[] { 0, 1, 2, 0, 2, 3 };
+
+    private MeshFilter mf;
+    private MeshRenderer mr;
     private Mesh mesh;
-    private Vector3[] vertices = new Vector3[4];
+    private readonly Vector3[] vertices = new Vector3[4];
+
     private float aL;
     private float aR;
+    private float mid;
+    private float cm, sm;
     private float rIn;
     private float rOut;
     public float speed = 5f;
     private float cosL, sinL;
     private float cosR, sinR;
+
+    internal bool isPooled;
 
     [Header("Collision")]
     public float outerEdgeForgiveness = 0.55f;
@@ -40,7 +49,7 @@ public class Wall : MonoBehaviour
 
         if (rOut <= map.rOut)
         {
-            Destroy(gameObject);
+            Recycle();
             return;
         }
 
@@ -57,7 +66,7 @@ public class Wall : MonoBehaviour
     {
         if (spawner != null && spawner.IsGameOver && rIn > 40f)
         {
-            Destroy(gameObject);
+            Recycle();
             return;
         }
 
@@ -67,11 +76,19 @@ public class Wall : MonoBehaviour
 
         if (visualRin >= visualRout)
         {
-            Destroy(gameObject);
+            Recycle();
             return;
         }
 
         drawWall(visualRin, visualRout);
+    }
+
+    void Recycle()
+    {
+        if (spawner != null)
+            spawner.ReturnToPool(this);
+        else
+            Destroy(gameObject);
     }
 
     void revertToIdle()
@@ -86,17 +103,20 @@ public class Wall : MonoBehaviour
 
     public void CheckCollision()
     {
-        float mid = (aL + aR) * 0.5f;
-        float midRad = mid * Mathf.Deg2Rad;
-        float cm = Mathf.Cos(midRad), sm = Mathf.Sin(midRad);
-
         float inD = Mathf.Max(rIn, map.rOut) * COS30;
+        float s = player.side;
+        float R = player.radius;
+
+        // Стена ещё гарантированно дальше кончика треугольника игрока
+        if (inD > R + s) return;
+
+        // Когда игрок вне центра, противоположные сектора недосягаемы
+        if (R > s * 1.5f && Mathf.Abs(Mathf.DeltaAngle(mid, player.angle)) > 60f) return;
+
         float outD = rOut * COS30;
 
         float pa = player.angle * Mathf.Deg2Rad;
         float cp = Mathf.Cos(pa), sp = Mathf.Sin(pa);
-        float s = player.side;
-        float R = player.radius;
 
         Vector2 tip = new Vector2(R * cp, R * sp);
         float tipD = tip.x * cm + tip.y * sm;
@@ -120,7 +140,7 @@ public class Wall : MonoBehaviour
         {
             for (int i = 1; i <= 16; i++)
             {
-                float t = i / 16f;
+                float t = i * 0.0625f;
 
                 float ox = -s * 0.866f * t;
                 float oy = e * s * 0.5f * t;
@@ -158,22 +178,33 @@ public class Wall : MonoBehaviour
 
     bool Inside(Vector2 p, float mid, float cm, float sm, float inD, float outD, out float depth)
     {
+        float d = p.x * cm + p.y * sm;
+        if (d < inD || d > outD)
+        {
+            depth = 0f;
+            return false;
+        }
+
         float ang = Mathf.Atan2(p.y, p.x) * Mathf.Rad2Deg;
         float delta = Mathf.Abs(Mathf.DeltaAngle(mid, ang));
-        float d = p.x * cm + p.y * sm;
         depth = 30f - delta;
-        return delta < 30f && d >= inD && d <= outD;
+        return delta < 30f;
     }
 
     public void InitWall(int sector_index, float rIn, float rOut, float speed, Material material, Player player, Map map, Wall_spawner spawner, GameEffects gameEffects)
     {
-        MeshFilter mf = gameObject.AddComponent<MeshFilter>();
-        mesh = new Mesh();
-        mesh.MarkDynamic();
-        mf.mesh = mesh;
+        bool firstInit = (mesh == null);
+        if (firstInit)
+        {
+            mf = gameObject.AddComponent<MeshFilter>();
+            mesh = new Mesh();
+            mesh.MarkDynamic();
+            mf.mesh = mesh;
 
-        MeshRenderer mr = gameObject.AddComponent<MeshRenderer>();
-        mr.material = material;
+            mr = gameObject.AddComponent<MeshRenderer>();
+        }
+
+        mr.sharedMaterial = material;
 
         this.player = player;
         this.map = map;
@@ -186,17 +217,25 @@ public class Wall : MonoBehaviour
 
         aR = sector_index * ANGLE_STEP;
         aL = (sector_index + 1) * ANGLE_STEP;
+        mid = (aL + aR) * 0.5f;
+
+        float midRad = mid * Mathf.Deg2Rad;
+        cm = Mathf.Cos(midRad);
+        sm = Mathf.Sin(midRad);
 
         cosL = Mathf.Cos(aL * Mathf.Deg2Rad);
         sinL = Mathf.Sin(aL * Mathf.Deg2Rad);
         cosR = Mathf.Cos(aR * Mathf.Deg2Rad);
         sinR = Mathf.Sin(aR * Mathf.Deg2Rad);
 
-        int[] triangles = new int[] { 0, 1, 2, 0, 2, 3 };
         float pulse = (gameEffects != null) ? gameEffects.currentPulse : 0f;
         drawWall(rIn + pulse, rOut + pulse);
-        mesh.triangles = triangles;
-        mesh.RecalculateNormals();
+
+        if (firstInit)
+        {
+            mesh.triangles = sharedTriangles;
+            mesh.RecalculateNormals();
+        }
     }
 
     public void drawWall(float rIn, float rOut)
@@ -208,5 +247,11 @@ public class Wall : MonoBehaviour
 
         mesh.vertices = vertices;
         mesh.RecalculateBounds();
+    }
+
+    void OnDestroy()
+    {
+        if (mesh != null)
+            Destroy(mesh);
     }
 }

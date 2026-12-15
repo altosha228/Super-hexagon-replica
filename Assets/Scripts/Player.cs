@@ -16,6 +16,9 @@ public class Player : MonoBehaviour
     private Transform playerTransform;
     private Transform playerVisualTransform;
     private MeshFilter mf_visual;
+    private Mesh playerMesh;
+    private readonly Vector3[] triangleVertices = new Vector3[3];
+    private float lastSide = -1f;
 
     [Header("decorations")]
     public float maxTilt = 30f;
@@ -39,6 +42,20 @@ public class Player : MonoBehaviour
     const float COS30 = 0.8660254f;
     private float baseRadius;
     private float baseROut;
+
+    private static readonly int[] waveTriangles = new int[]
+    {
+        0, 1, 4,  0, 4, 3,
+        1, 2, 5,  1, 5, 4,
+        2, 0, 3,  2, 3, 5
+    };
+
+    private static readonly Vector2[] waveCornerDirs = new Vector2[]
+    {
+        new Vector2(-0.5f,  0.866025f),
+        new Vector2( 1.0f,  0.0f),
+        new Vector2(-0.5f, -0.866025f)
+    };
 
     void Start()
     {
@@ -111,7 +128,11 @@ public class Player : MonoBehaviour
         {
             for (int i = playerVisualTransform.childCount - 1; i >= 0; i--)
             {
-                Destroy(playerVisualTransform.GetChild(i).gameObject);
+                Transform child = playerVisualTransform.GetChild(i);
+                MeshFilter childMf = child.GetComponent<MeshFilter>();
+                if (childMf != null && childMf.sharedMesh != null)
+                    Destroy(childMf.sharedMesh);
+                Destroy(child.gameObject);
             }
         }
     }
@@ -146,26 +167,15 @@ public class Player : MonoBehaviour
 
         MeshFilter mf = waveObj.AddComponent<MeshFilter>();
         MeshRenderer mr = waveObj.AddComponent<MeshRenderer>();
-        mr.material = mat_Foreground;
-
-        Mesh mesh = new Mesh();
-        mesh.MarkDynamic();
-        mesh.vertices = new Vector3[6];
-        mesh.triangles = new int[]
-        {
-            0, 1, 4,  0, 4, 3,
-            1, 2, 5,  1, 5, 4,
-            2, 0, 3,  2, 3, 5
-        };
-        mf.mesh = mesh;
+        mr.sharedMaterial = mat_Foreground;
 
         Vector3[] vertices = new Vector3[6];
-        Vector2[] cornerDirs = new Vector2[]
-        {
-            new Vector2(-0.5f,  0.866025f),
-            new Vector2( 1.0f,  0.0f),
-            new Vector2(-0.5f, -0.866025f)
-        };
+        Mesh mesh = new Mesh();
+        mesh.MarkDynamic();
+        mesh.vertices = vertices;
+        mesh.triangles = waveTriangles;
+        mesh.bounds = new Bounds(Vector3.zero, new Vector3(10f, 10f, 1f));
+        mf.mesh = mesh;
 
         float baseCircumradius = side * 0.57735f;
         float elapsed = 0f;
@@ -182,15 +192,15 @@ public class Player : MonoBehaviour
 
             for (int i = 0; i < 3; i++)
             {
-                vertices[i] = new Vector3(cornerDirs[i].x * outerR, cornerDirs[i].y * outerR, 0.025f);
-                vertices[i + 3] = new Vector3(cornerDirs[i].x * innerR, cornerDirs[i].y * innerR, 0.025f);
+                vertices[i] = new Vector3(waveCornerDirs[i].x * outerR, waveCornerDirs[i].y * outerR, 0.025f);
+                vertices[i + 3] = new Vector3(waveCornerDirs[i].x * innerR, waveCornerDirs[i].y * innerR, 0.025f);
             }
 
             mesh.vertices = vertices;
-            mesh.RecalculateBounds();
             yield return null;
         }
 
+        Destroy(mesh);
         Destroy(waveObj);
     }
 
@@ -202,25 +212,28 @@ public class Player : MonoBehaviour
         mf_visual = CreateMeshChild("playerVisual", mat_Foreground);
         mf_visual.transform.SetParent(playerTransform, false);
         playerVisualTransform = mf_visual.transform;
+
+        playerMesh = new Mesh();
+        playerMesh.MarkDynamic();
+        mf_visual.mesh = playerMesh;
+
         drawTriangle(radius);
-        int[] triangles = new int[]
-        {
-            0, 1, 2
-        };
-        mf_visual.mesh.triangles = triangles;
-        mf_visual.mesh.RecalculateNormals();
+        playerMesh.triangles = new int[] { 0, 1, 2 };
+        playerMesh.RecalculateNormals();
     }
 
     void drawTriangle(float radius)
     {
-        Vector3[] vertices = new Vector3[]
+        if (!Mathf.Approximately(side, lastSide))
         {
-            new Vector3(-side * 0.866f, side / 2, 0),
-            new Vector3(0, 0, 0),
-            new Vector3(-side * 0.866f, 0 - side / 2, 0)
-        };
-        mf_visual.mesh.vertices = vertices;
-        mf_visual.transform.localPosition = new Vector3(radius, 0, 0);
+            triangleVertices[0] = new Vector3(-side * 0.866f, side * 0.5f, 0f);
+            triangleVertices[1] = Vector3.zero;
+            triangleVertices[2] = new Vector3(-side * 0.866f, -side * 0.5f, 0f);
+            playerMesh.vertices = triangleVertices;
+            lastSide = side;
+        }
+
+        playerVisualTransform.localPosition = new Vector3(radius, 0f, 0f);
     }
 
     MeshFilter CreateMeshChild(string objName, Material mat)
@@ -230,7 +243,7 @@ public class Player : MonoBehaviour
 
         MeshFilter mf = child.AddComponent<MeshFilter>();
         MeshRenderer mr = child.AddComponent<MeshRenderer>();
-        mr.material = mat;
+        mr.sharedMaterial = mat;
         return mf;
     }
 
@@ -240,5 +253,10 @@ public class Player : MonoBehaviour
 
         scaleSpeedWithWalls = level.scaleWithSpeedSection;
         minSpeed = level.playerMinSpeed;
+    }
+
+    void OnDestroy()
+    {
+        if (playerMesh != null) Destroy(playerMesh);
     }
 }
