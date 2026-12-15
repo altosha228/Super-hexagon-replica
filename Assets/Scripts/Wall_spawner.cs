@@ -16,7 +16,7 @@ public class Wall_spawner : MonoBehaviour
     private float distanceUntilNextWave;
 
     [Header("Spawner preferences")]
-    public float base_spawnrange = 60f;
+    public float base_spawnrange = 120f;
     public float firstWaveSpawnRange = 15f;
     public float waveGap = 5f;
 

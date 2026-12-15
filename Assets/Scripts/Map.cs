@@ -21,7 +21,7 @@ public class Map : MonoBehaviour
 
     [Header("Sectors")]
     public float rIn_sectors = 0f;
-    public float rOut_sectors = 240f;
+    public float rOut_sectors = 1000f;
     public float sectorSwapInterval = 0.8f;
 
     private MeshRenderer mr_sectors1;
