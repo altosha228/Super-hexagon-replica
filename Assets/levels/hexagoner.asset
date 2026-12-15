@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba0a570aaa97f534a818aae5c8523b8a, type: 3}
+  m_Name: hexagoner
+  m_EditorClassIdentifier: Assembly-CSharp::LevelData
+  levelName: hexagoner
+  difficulty: harder
+  music: {fileID: 8300000, guid: 8719392838b209c45944fa4b92102196, type: 3}
+  colorMode: 0
+  shimmerColors:
+  - {r: 1, g: 0.6509804, b: 0.27058825, a: 1}
+  - {r: 0, g: 0.84705883, b: 0.44705883, a: 1}
+  loopColors: 1
+  colorTransitionSpeed: 1
+  colorStepInterval: 3
+  snapBlendDuration: 0.08
+  minTilt: -30
+  maxTilt: -15
+  maxYawAngle: 35
+  base_speed: 8
+  scaleWithSpeedSection: 1
+  sectionSpeedMultiplier: 0.5
+  playerMinSpeed: 350
+  minSpinSpeed: 35
+  maxSpinSpeed: 170
+  sectionWindowSec: 4
+  minSectionSec: 6
+  boundaryThreshold: 0.1
+  leadSec: 0.12
+  releaseSec: 0.5

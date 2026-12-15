@@ -26,7 +26,7 @@ public class Wall_spawner : MonoBehaviour
     public float base_speed = 8f;
 
     [Header("Динамическая скорость от музыки")]
-    public bool scaleSpeedWithSection = false;
+    private bool scaleSpeedWithSection = false;
     [Tooltip("На сколько процентов (0.5 = +50%, 1.0 = +100%) ускоряются стены при sectionLevel = 1.")]
     public float sectionSpeedMultiplier = 0.5f;
     public float speedSmooth = 8f;
@@ -39,8 +39,7 @@ public class Wall_spawner : MonoBehaviour
 
     void Start()
     {
-        CurrentWallSpeed = base_speed;
-        SpawnInitialWaves();
+        IsGameOver = true; atLevelMenu = true; gameOverTimer = deathFreezeDuration + menuInputDelay;
     }
 
     void Update()
@@ -281,5 +280,14 @@ public class Wall_spawner : MonoBehaviour
             gameEffects.PlayDeathSound();
             gameEffects.TriggerFlash();
         }
+    }
+
+    public void ApplyLevel(LevelData level)
+    {
+        if (level == null) return;
+
+        base_speed = level.base_speed;
+        sectionSpeedMultiplier = level.sectionSpeedMultiplier;
+        scaleSpeedWithSection = level.scaleWithSpeedSection;
     }
 }

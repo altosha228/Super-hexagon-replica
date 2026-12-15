@@ -68,37 +68,39 @@ public class GameEffects : MonoBehaviour
     [Header("Перелив цвета")]
     public bool enableForegroundShimmer = true;
     public bool syncBackgroundColors = true;
-    public Color colorA = new Color32(255, 166, 69, 255);
-    public Color colorB = new Color32(0, 216, 114, 255);
+    public ColorChangeMode colorMode = ColorChangeMode.SmoothShimmer;
+    public Color[] shimmerColors = new Color[]
+    {
+        new Color32(255, 166, 69, 255),
+        new Color32(0, 216, 114, 255)
+    };
+    public bool loopColors = true;
     public float colorTransitionSpeed = 1f;
+    public float colorStepInterval = 2f;
+    public float snapBlendDuration = 0.08f;
     [Range(0f, 1f)]
     public float bgBrightness = 0.22f;
     [Range(0f, 1f)]
     public float bgAltBrightness = 0.09f;
 
     private float colorPhase;
+    private float snapTimer;
+    private int currentColorIdx;
+    private int snapDir = 1;
+    private Color currentFgColor;
     private Color initialForegroundColor;
     private Color initialBgColor;
     private Color initialBgAltColor;
     private bool hasSavedInitialColors;
     private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
-    [Header("Авто-пульс")]
+    [Header("Пульс на бочку")]
     public float amplitude = 0.65f;
     public float maxSectionPulseBoost = 0.5f;
-    [Range(1.05f, 1.6f)]
-    public float beatSensitivity = 1.22f;
-    public float pulseGrowth = 40f;
-    public float pulseDecay = 6f;
-    public float minBeatInterval = 0.2f;
+    [Tooltip("Мягкость пульса: меньше = плавнее и ленивее, больше = резче")]
+    public float pulseSmooth = 35f;
+    public float pulseDecay = 6f; // как быстро гаснет пульс, когда музыка не играет
     [HideInInspector] public float currentPulse;
-
-    private readonly float[] spectrum = new float[1024];
-    private float slowBass;
-    private float prevKickEnergy;
-    private float targetPulse;
-    private float beatCooldown;
-    private bool isInitialized;
 
     void Awake()
     {
@@ -121,10 +123,20 @@ public class GameEffects : MonoBehaviour
             if (mat_BackgroundAlt == null) mat_BackgroundAlt = map.mat_BackgroundAlt;
         }
 
-        if (mat_Foreground != null) initialForegroundColor = GetMaterialColor(mat_Foreground);
+        if (mat_Foreground != null)
+        {
+            initialForegroundColor = GetMaterialColor(mat_Foreground);
+            currentFgColor = initialForegroundColor;
+        }
         if (mat_Background != null) initialBgColor = GetMaterialColor(mat_Background);
         if (mat_BackgroundAlt != null) initialBgAltColor = GetMaterialColor(mat_BackgroundAlt);
         hasSavedInitialColors = true;
+
+        if (shimmerColors != null && shimmerColors.Length > 0)
+        {
+            currentFgColor = shimmerColors[0];
+            ApplyPaletteImmediate();
+        }
 
         sfxSource = gameObject.AddComponent<AudioSource>();
         sfxSource.playOnAwake = false;
@@ -134,8 +146,8 @@ public class GameEffects : MonoBehaviour
         spinDir = 1f;
         currentSpeedMagnitude = minSpinSpeed;
         tilt_reverseTimer = 10f;
-        currentTilt = -25f;
-        targetTilt = -25f;
+        currentTilt = Mathf.Clamp(-25f, minTilt, maxTilt);
+        targetTilt = currentTilt;
 
         PlayRandomMusic();
     }
@@ -148,11 +160,9 @@ public class GameEffects : MonoBehaviour
     public void RestartEffects()
     {
         flashAlpha = 0f;
-        isInitialized = false;
         flash = false;
         flashTimer = 0f;
-        targetPulse = 0f;
-        beatCooldown = 0f;
+        currentPulse = 0f;
         reverseTimer = 0f;
         tilt_reverseTimer = 2f;
         targetTilt = Random.Range(minTilt, maxTilt);
@@ -164,7 +174,7 @@ public class GameEffects : MonoBehaviour
     {
         if (audioSource != null && audioSource.clip != null)
         {
-            audioSource.time = Random.Range(0f, Mathf.Max(0f, audioSource.clip.length - audioSource.clip.length / 2));
+            audioSource.time = Random.Range(0f, audioSource.clip.length - audioSource.clip.length / 2);
             audioSource.volume = musicVolume;
             audioSource.Play();
         }
@@ -227,7 +237,7 @@ public class GameEffects : MonoBehaviour
         UpdateSpin();
         UpdateTilt();
         UpdateYaw();
-        UpdateAutoAudioPulse();
+        UpdateKickPulse();
 
         transform.localRotation = Quaternion.Euler(0, 0, currentSpin);
         if (cameraPivot != null)
@@ -237,27 +247,104 @@ public class GameEffects : MonoBehaviour
     void UpdateArenaColors()
     {
         if (!enableForegroundShimmer || mat_Foreground == null) return;
+        if (shimmerColors == null || shimmerColors.Length == 0) return;
 
-        colorPhase += Time.deltaTime * colorTransitionSpeed;
-        float t = Mathf.PingPong(colorPhase, 1f);
-        Color fgColor = Color.Lerp(colorA, colorB, t);
-        SetMaterialColor(mat_Foreground, fgColor);
+        int count = shimmerColors.Length;
+
+        if (count == 1)
+        {
+            currentFgColor = shimmerColors[0];
+        }
+        else if (colorMode == ColorChangeMode.SmoothShimmer)
+        {
+            colorPhase += Time.deltaTime * colorTransitionSpeed;
+
+            if (loopColors)
+            {
+                float pos = Mathf.Repeat(colorPhase, count);
+                int idxA = Mathf.FloorToInt(pos);
+                int idxB = (idxA + 1) % count;
+                currentFgColor = Color.Lerp(shimmerColors[idxA], shimmerColors[idxB], pos - idxA);
+            }
+            else
+            {
+                float pos = Mathf.PingPong(colorPhase, count - 1);
+                int idxA = Mathf.Min(Mathf.FloorToInt(pos), count - 2);
+                currentFgColor = Color.Lerp(shimmerColors[idxA], shimmerColors[idxA + 1], pos - idxA);
+            }
+        }
+        else // ColorChangeMode.IntervalSnap
+        {
+            snapTimer += Time.deltaTime;
+            float interval = Mathf.Max(0.05f, colorStepInterval);
+
+            if (snapTimer >= interval)
+            {
+                snapTimer -= interval;
+                AdvanceSnapColor(count);
+            }
+
+            currentColorIdx = Mathf.Clamp(currentColorIdx, 0, count - 1);
+            Color targetColor = shimmerColors[currentColorIdx];
+
+            if (snapBlendDuration <= 0.001f)
+            {
+                currentFgColor = targetColor;
+            }
+            else
+            {
+                float t = Mathf.Clamp01(Time.deltaTime / snapBlendDuration);
+                currentFgColor = Color.Lerp(currentFgColor, targetColor, t);
+            }
+        }
+
+        ApplyPaletteImmediate();
+    }
+
+    void ApplyPaletteImmediate()
+    {
+        if (mat_Foreground == null) return;
+
+        SetMaterialColor(mat_Foreground, currentFgColor);
 
         if (syncBackgroundColors)
         {
             if (mat_Background != null)
             {
-                Color bg1 = fgColor * bgBrightness;
+                Color bg1 = currentFgColor * bgBrightness;
                 bg1.a = 1f;
                 SetMaterialColor(mat_Background, bg1);
             }
 
             if (mat_BackgroundAlt != null)
             {
-                Color bg2 = fgColor * bgAltBrightness;
+                Color bg2 = currentFgColor * bgAltBrightness;
                 bg2.a = 1f;
                 SetMaterialColor(mat_BackgroundAlt, bg2);
             }
+        }
+    }
+
+    void AdvanceSnapColor(int count)
+    {
+        if (loopColors)
+        {
+            currentColorIdx = (currentColorIdx + 1) % count;
+        }
+        else
+        {
+            int next = currentColorIdx + snapDir;
+            if (next >= count)
+            {
+                snapDir = -1;
+                next = Mathf.Max(0, count - 2);
+            }
+            else if (next < 0)
+            {
+                snapDir = 1;
+                next = Mathf.Min(count - 1, 1);
+            }
+            currentColorIdx = next;
         }
     }
 
@@ -320,11 +407,18 @@ public class GameEffects : MonoBehaviour
             tilt_reverseTimer = Random.Range(minReverseTime, maxReverseTime);
             targetTilt = Random.Range(minTilt, maxTilt);
         }
+        targetTilt = Mathf.Clamp(targetTilt, minTilt, maxTilt);
         currentTilt = Mathf.MoveTowards(currentTilt, targetTilt, tiltVelocity * Time.deltaTime);
     }
 
     void UpdateYaw()
     {
+        if (Mathf.Approximately(maxYawAngle, 0f))
+        {
+            currentYaw = Mathf.Lerp(currentYaw, 0f, Time.deltaTime * yawSpeed);
+            return;
+        }
+
         float dirFactor = scaleYawBySpinSpeed
             ? (currentSpinSpeed / Mathf.Max(0.01f, maxSpinSpeed))
             : Mathf.Sign(currentSpinSpeed);
@@ -333,62 +427,61 @@ public class GameEffects : MonoBehaviour
         currentYaw = Mathf.Lerp(currentYaw, targetYaw, Time.deltaTime * yawSpeed);
     }
 
-    void UpdateAutoAudioPulse()
+    // Пульс = удары бочки, посчитанные заранее в IntensityAnalyzer.
+    // Форма (атака, затухание, сдвиг по времени, слабые удары) настраивается в Settings анализатора.
+    void UpdateKickPulse()
     {
-        if (audioSource == null || !audioSource.isPlaying)
+        if (audioSource == null || !audioSource.isPlaying || intensityAnalyzer == null)
         {
-            isInitialized = false;
             currentPulse = Mathf.Lerp(currentPulse, 0f, Time.deltaTime * pulseDecay);
             return;
         }
 
-        beatCooldown -= Time.deltaTime;
-        audioSource.GetSpectrumData(spectrum, 0, FFTWindow.BlackmanHarris);
+        float sectionBoost = 1f + Mathf.InverseLerp(0.5f, 1f, sectionLevel) * maxSectionPulseBoost;
+        float target = amplitude * sectionBoost * intensityAnalyzer.KickPulse;
 
-        float hzPerBin = (AudioSettings.outputSampleRate * 0.5f) / spectrum.Length;
-        int startBin = Mathf.Clamp(Mathf.FloorToInt(45f / hzPerBin), 1, spectrum.Length - 1);
-        int endBin = Mathf.Clamp(Mathf.CeilToInt(120f / hzPerBin), startBin, spectrum.Length - 1);
+        float k = 1f - Mathf.Exp(-pulseSmooth * Time.deltaTime); // не зависит от FPS
+        currentPulse = Mathf.Lerp(currentPulse, target, k);
+    }
 
-        float kickEnergy = 0f;
-        for (int i = startBin; i <= endBin; i++)
+    public void ApplyLevel(LevelData level)
+    {
+        if (level == null) return;
+
+        colorMode = level.colorMode;
+        if (level.shimmerColors != null && level.shimmerColors.Length > 0)
+            shimmerColors = level.shimmerColors;
+
+        loopColors = level.loopColors;
+        colorTransitionSpeed = level.colorTransitionSpeed;
+        colorStepInterval = level.colorStepInterval;
+        snapBlendDuration = level.snapBlendDuration;
+
+        colorPhase = 0f;
+        snapTimer = 0f;
+        currentColorIdx = 0;
+        snapDir = 1;
+        if (shimmerColors != null && shimmerColors.Length > 0)
         {
-            kickEnergy += spectrum[i];
-        }
-        kickEnergy /= (endBin - startBin + 1);
-
-        if (!isInitialized)
-        {
-            slowBass = kickEnergy;
-            prevKickEnergy = kickEnergy;
-            isInitialized = true;
-            return;
-        }
-
-        slowBass = Mathf.Lerp(slowBass, kickEnergy, Time.deltaTime * 4f);
-
-        bool isRising = kickEnergy > prevKickEnergy;
-        bool isAboveFloor = kickEnergy > 0.0015f;
-        float ratio = (slowBass > 0.0001f) ? (kickEnergy / slowBass) : 0f;
-
-        if (beatCooldown <= 0f && isRising && isAboveFloor && ratio >= beatSensitivity)
-        {
-            float strength = Mathf.Clamp(ratio / (beatSensitivity * 1.35f), 0.75f, 1.0f);
-            float sectionBoost = 1f + Mathf.InverseLerp(0.5f, 1f, sectionLevel) * maxSectionPulseBoost;
-            targetPulse = amplitude * sectionBoost * strength;
-            beatCooldown = minBeatInterval;
+            currentFgColor = shimmerColors[0];
+            ApplyPaletteImmediate();
         }
 
-        prevKickEnergy = kickEnergy;
+        minTilt = level.minTilt;
+        maxTilt = level.maxTilt;
+        maxYawAngle = level.maxYawAngle;
+        targetTilt = Random.Range(minTilt, maxTilt);
 
-        if (targetPulse > 0f)
+        minSpinSpeed = level.minSpinSpeed;
+        maxSpinSpeed = level.maxSpinSpeed;
+
+        if (intensityAnalyzer != null)
+            intensityAnalyzer.SetLevel(level);
+
+        if (audioSource != null && level.music != null && audioSource.clip != level.music)
         {
-            currentPulse = Mathf.Lerp(currentPulse, targetPulse, Time.deltaTime * pulseGrowth);
-            if (currentPulse >= targetPulse * 0.92f)
-                targetPulse = 0f;
-        }
-        else
-        {
-            currentPulse = Mathf.Lerp(currentPulse, 0f, Time.deltaTime * pulseDecay);
+            audioSource.Stop();
+            audioSource.clip = level.music;
         }
     }
 }

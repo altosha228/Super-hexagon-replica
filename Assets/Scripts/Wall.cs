@@ -201,10 +201,10 @@ public class Wall : MonoBehaviour
 
     public void drawWall(float rIn, float rOut)
     {
-        vertices[0] = new Vector3(cosL * rIn, sinL * rIn, 0f);
-        vertices[1] = new Vector3(cosL * rOut, sinL * rOut, 0f);
-        vertices[2] = new Vector3(cosR * rOut, sinR * rOut, 0f);
-        vertices[3] = new Vector3(cosR * rIn, sinR * rIn, 0f);
+        vertices[0] = new Vector3(cosL * rIn, sinL * rIn, 0.01f);
+        vertices[1] = new Vector3(cosL * rOut, sinL * rOut, 0.01f);
+        vertices[2] = new Vector3(cosR * rOut, sinR * rOut, 0.01f);
+        vertices[3] = new Vector3(cosR * rIn, sinR * rIn, 0.01f);
 
         mesh.vertices = vertices;
         mesh.RecalculateBounds();

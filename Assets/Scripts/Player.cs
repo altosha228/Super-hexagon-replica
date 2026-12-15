@@ -26,6 +26,7 @@ public class Player : MonoBehaviour
     [Header("Controls")]
     public bool scaleSpeedWithWalls = true;
     public float speed = 435f;
+    public float minSpeed = 435f;
     public float degreesPerWallUnit = 54.375f;
 
     [Header("Death Animation")]
@@ -59,7 +60,7 @@ public class Player : MonoBehaviour
         if (Keyboard.current.rightArrowKey.isPressed || Keyboard.current.dKey.isPressed) direction += -1f;
 
         float currentSpeed = (scaleSpeedWithWalls && spawner != null)
-            ? spawner.CurrentWallSpeed * degreesPerWallUnit
+            ? Mathf.Max(minSpeed, spawner.CurrentWallSpeed * degreesPerWallUnit)
             : speed;
 
         angle += direction * currentSpeed * Time.deltaTime;
@@ -231,5 +232,13 @@ public class Player : MonoBehaviour
         MeshRenderer mr = child.AddComponent<MeshRenderer>();
         mr.material = mat;
         return mf;
+    }
+
+    public void ApplyLevel(LevelData level)
+    {
+        if (level == null) return;
+
+        scaleSpeedWithWalls = level.scaleWithSpeedSection;
+        minSpeed = level.playerMinSpeed;
     }
 }

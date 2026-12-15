@@ -134,6 +134,7 @@ GameObject:
   - component: {fileID: 548359077}
   - component: {fileID: 548359080}
   - component: {fileID: 548359076}
+  - component: {fileID: 548359081}
   m_Layer: 0
   m_Name: Game
   m_TagString: Untagged
@@ -178,7 +179,7 @@ MonoBehaviour:
   baseCoreScale: 1
   coreTransform: {fileID: 0}
   rIn_sectors: 0
-  rOut_sectors: 240
+  rOut_sectors: 1000
   sectorSwapInterval: 1
   revertTime: 0.5
   rIn_idle: 5.88
@@ -194,7 +195,7 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 8300000, guid: 0cac9333984b5e94c8a55d5bdf16be62, type: 3}
+  m_Resource: {fileID: 8300000, guid: 8719392838b209c45944fa4b92102196, type: 3}
   m_PlayOnAwake: 1
   m_Volume: 0.354
   m_Pitch: 1
@@ -325,16 +326,20 @@ MonoBehaviour:
   flash: 0
   enableForegroundShimmer: 1
   syncBackgroundColors: 1
-  colorA: {r: 1, g: 0.65020347, b: 0.2688679, a: 1}
-  colorB: {r: 0, g: 0.8470589, b: 0.44705886, a: 1}
+  colorMode: 0
+  shimmerColors:
+  - {r: 1, g: 0.6509804, b: 0.27058825, a: 1}
+  - {r: 0, g: 0.84705883, b: 0.44705883, a: 1}
+  loopColors: 1
   colorTransitionSpeed: 0.8
+  colorStepInterval: 2
+  snapBlendDuration: 0.08
   bgBrightness: 0.22
   bgAltBrightness: 0.09
-  amplitude: 0.7
-  beatSensitivity: 1.22
-  pulseGrowth: 40
+  amplitude: 0.8
+  maxSectionPulseBoost: 0.5
+  pulseSmooth: 40
   pulseDecay: 4.5
-  minBeatInterval: 0.2
   currentPulse: 0
 --- !u!114 &548359078
 MonoBehaviour:
@@ -353,12 +358,14 @@ MonoBehaviour:
   map: {fileID: 548359074}
   player: {fileID: 548359079}
   gameEffects: {fileID: 548359077}
-  base_spawnrange: 60
+  base_spawnrange: 200
   firstWaveSpawnRange: 15
   waveGap: 5
   material: {fileID: 2100000, guid: 8fefa256a2d7e7442a3a8e5473cd5f84, type: 2}
   base_thickness: 1
   base_speed: 8
+  sectionSpeedMultiplier: 0.5
+  speedSmooth: 8
   deathFreezeDuration: 1
   menuInputDelay: 0.4
 --- !u!114 &548359079
@@ -375,14 +382,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Player
   gameEffects: {fileID: 548359077}
   spawner: {fileID: 548359078}
-  map: {fileID: 0}
+  map: {fileID: 548359074}
   mat_Foreground: {fileID: 2100000, guid: 8fefa256a2d7e7442a3a8e5473cd5f84, type: 2}
   side: 0.25
   radius: 1.4
   angle: 0
   maxTilt: 30
   tiltSpeed: 20
-  speed: 435
+  scaleSpeedWithWalls: 0
+  speed: 475
+  minSpeed: 435
+  degreesPerWallUnit: 45
   deathDuration: 1.5
   waveCount: 8
   waveMaxScale: 3.7
@@ -400,24 +410,57 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IntensityAnalyzer
   source: {fileID: 548359076}
-  kickRiseThreshold: 0.5
-  sectionWindowSec: 4
-  minSectionSec: 2
-  segPenalty: 0.01
-  kickSegWeight: 1.5
-  snapSec: 3.5
-  leadSec: 0.12
-  releaseSec: 0.5
-  kickLevelWeight: 0.1
-  fluxW: 0.1
-  hatW: 0.1
-  bassW: 0.15
-  loudW: 0.25
-  midW: 0.4
-  levelRefMinSec: 8
-  levelLowPct: 0.1
-  levelHighPct: 0.75
+  levelManager: {fileID: 0}
   pulseAmount: 0.25
+  defaultSettings:
+    kickRiseThreshold: 7.09
+    sectionWindowSec: 4
+    minSectionSec: 2
+    segPenalty: 0.005
+    kickSegWeight: 1.5
+    snapSec: 3.5
+    leadSec: 0.12
+    releaseSec: 0.5
+    kickLevelWeight: 0.1
+    fluxW: 0.1
+    hatW: 0.1
+    bassW: 0.15
+    loudW: 0.25
+    midW: 0.4
+    levelRefMinSec: 8
+    levelLowPct: 0.1
+    levelHighPct: 0.75
+    kickLoHz: 19.5
+    kickHiHz: 38.6
+    kickRiseDb: 10.4
+    kickMinGapSec: 0.14
+    kickFloorRel: 0.61
+    kickAttackSec: 0.024
+    kickDecaySec: 0.12
+    kickLeadSec: 0.03
+  overrides: []
+--- !u!114 &548359081
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 548359069}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa5aee51a855df244ae69d997587a901, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LevelManager
+  levels:
+  - {fileID: 11400000, guid: 24c252648134dcb47862246176d2dd83, type: 2}
+  - {fileID: 11400000, guid: 4270647386f176c4ebded04e433229bb, type: 2}
+  - {fileID: 11400000, guid: b96a4018be4147e4b89b72e95f13597f, type: 2}
+  currentIndex: 0
+  spawner: {fileID: 548359078}
+  gameEffects: {fileID: 548359077}
+  player: {fileID: 548359079}
+  levelNameText: {fileID: 0}
+  difficultyText: {fileID: 0}
 --- !u!1 &1012085861
 GameObject:
   m_ObjectHideFlags: 0
