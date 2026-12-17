@@ -300,6 +300,7 @@ MonoBehaviour:
   mat_Foreground: {fileID: 2100000, guid: 8fefa256a2d7e7442a3a8e5473cd5f84, type: 2}
   mat_Background: {fileID: 2100000, guid: 935b7f6e430ec5e44aa6b6f13ab1d82a, type: 2}
   mat_BackgroundAlt: {fileID: 2100000, guid: 6f06dbfb8e4ca674ba2b4f4452e62bbb, type: 2}
+  mainCamera: {fileID: 1012085863}
   audioSource: {fileID: 548359076}
   musicVolume: 0.753
   deathClip: {fileID: 8300000, guid: 773b69eefa043b749ad31f19525d3ba3, type: 3}
@@ -503,7 +504,7 @@ Camera:
   m_GameObject: {fileID: 1012085861}
   m_Enabled: 1
   serializedVersion: 2
-  m_ClearFlags: 1
+  m_ClearFlags: 2
   m_BackGroundColor: {r: 0.19215687, g: 0.3019608, b: 0.4745098, a: 0}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2

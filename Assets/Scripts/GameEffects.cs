@@ -10,6 +10,7 @@ public class GameEffects : MonoBehaviour
     public Material mat_Foreground;
     public Material mat_Background;
     public Material mat_BackgroundAlt;
+    public Camera mainCamera;
 
     [Header("Звуки")]
     public AudioSource audioSource;
@@ -395,6 +396,8 @@ public class GameEffects : MonoBehaviour
                 Color bg2 = currentFgColor * bgAltBrightness;
                 bg2.a = 1f;
                 SetMaterialColor(mat_BackgroundAlt, bg2);
+                if (mainCamera != null)
+                    mainCamera.backgroundColor = bg2;
             }
         }
     }
