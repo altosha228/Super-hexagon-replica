@@ -12,6 +12,7 @@ public class LevelManager : MonoBehaviour
     public Wall_spawner spawner;
     public GameEffects gameEffects;
     public Player player;
+    public Statistics statistics;
 
     [Header("UI (опционально)")]
     public TMP_Text levelNameText;
@@ -44,8 +45,13 @@ public class LevelManager : MonoBehaviour
 
     public void SelectLevel(int index)
     {
-        LevelData level = levels[index];
+        currentIndex = Mathf.Clamp(index, 0, levels.Length - 1);
+        LevelData level = levels[currentIndex];
         if (level == null) return;
+
+        // ... остальные ApplyLevel ...
+        if (statistics != null)
+            statistics.ApplyLevel(level);
 
         if (gameEffects != null) gameEffects.ApplyLevel(level);
         if (spawner != null) spawner.ApplyLevel(level);
@@ -53,5 +59,6 @@ public class LevelManager : MonoBehaviour
 
         if (levelNameText != null) levelNameText.text = level.levelName;
         if (difficultyText != null) difficultyText.text = level.difficulty;
+
     }
 }
