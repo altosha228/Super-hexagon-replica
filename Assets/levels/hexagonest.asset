@@ -37,6 +37,8 @@ MonoBehaviour:
   maxTilt: 0
   maxYawAngle: 0
   base_speed: 8
+  gatesSpace: 4.5
+  patternSpaceMult: 1
   scaleWithSpeedSection: 1
   sectionSpeedMultiplier: 0.5
   playerMinSpeed: 550

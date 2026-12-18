@@ -49,6 +49,10 @@ public class CustomLevelSettingsUI : MonoBehaviour
     [Header("Сложность и вращение")]
     public Slider baseSpeedSlider;
     public TMP_Text baseSpeedValue;
+    public Slider gatesSpaceSlider;
+    public TMP_Text gatesSpaceValue;
+    public Slider patternSpaceMultSlider;
+    public TMP_Text patternSpaceMultValue;
     public Toggle scaleWithSpeedSectionToggle;
     public Slider sectionSpeedMultiplierSlider;
     public TMP_Text sectionSpeedMultiplierValue;
@@ -79,6 +83,8 @@ public class CustomLevelSettingsUI : MonoBehaviour
         public float maxTilt;
         public float maxYawAngle;
         public float base_speed;
+        public float gatesSpace = 5f;
+        public float patternSpaceMult = 1f;
         public bool scaleWithSpeedSection;
         public float sectionSpeedMultiplier;
         public float playerMinSpeed;
@@ -170,6 +176,8 @@ public class CustomLevelSettingsUI : MonoBehaviour
         BindSlider(maxYawSlider, 0f, 60f, v => { customLevel.maxYawAngle = v; }, maxYawValue, "0°");
 
         BindSlider(baseSpeedSlider, 1f, 25f, v => { customLevel.base_speed = v; }, baseSpeedValue, "0.0");
+        BindSlider(gatesSpaceSlider, 1f, 15f, v => { customLevel.gatesSpace = v; }, gatesSpaceValue, "0.0");
+        BindSlider(patternSpaceMultSlider, 0.3f, 3f, v => { customLevel.patternSpaceMult = v; }, patternSpaceMultValue, "0.00x");
 
         if (scaleWithSpeedSectionToggle != null)
             scaleWithSpeedSectionToggle.onValueChanged.AddListener(v =>
@@ -318,6 +326,8 @@ public class CustomLevelSettingsUI : MonoBehaviour
         SetSlider(maxYawSlider, customLevel.maxYawAngle, maxYawValue, "0°");
 
         SetSlider(baseSpeedSlider, customLevel.base_speed, baseSpeedValue, "0.0");
+        SetSlider(gatesSpaceSlider, customLevel.gatesSpace, gatesSpaceValue, "0.0");
+        SetSlider(patternSpaceMultSlider, customLevel.patternSpaceMult, patternSpaceMultValue, "0.00x");
 
         if (scaleWithSpeedSectionToggle != null)
             scaleWithSpeedSectionToggle.SetIsOnWithoutNotify(customLevel.scaleWithSpeedSection);
@@ -366,6 +376,8 @@ public class CustomLevelSettingsUI : MonoBehaviour
             maxTilt = level.maxTilt,
             maxYawAngle = level.maxYawAngle,
             base_speed = level.base_speed,
+            gatesSpace = level.gatesSpace,
+            patternSpaceMult = level.patternSpaceMult,
             scaleWithSpeedSection = level.scaleWithSpeedSection,
             sectionSpeedMultiplier = level.sectionSpeedMultiplier,
             playerMinSpeed = level.playerMinSpeed,
@@ -406,6 +418,8 @@ public class CustomLevelSettingsUI : MonoBehaviour
         level.maxYawAngle = Mathf.Max(0f, data.maxYawAngle);
 
         level.base_speed = Mathf.Max(0.1f, data.base_speed);
+        level.gatesSpace = Mathf.Max(0.5f, data.gatesSpace);
+        level.patternSpaceMult = Mathf.Max(0.1f, data.patternSpaceMult);
         level.scaleWithSpeedSection = data.scaleWithSpeedSection;
         level.sectionSpeedMultiplier = Mathf.Max(0f, data.sectionSpeedMultiplier);
         level.playerMinSpeed = Mathf.Max(1f, data.playerMinSpeed);

@@ -58,6 +58,10 @@ public class LevelData : ScriptableObject
 
     [Header("Сложность и вращение")]
     public float base_speed = 8f;
+    [Tooltip("Расстояние между стенами в паттернах Random Gates и Contradicting Gates (дефолт 5)")]
+    public float gatesSpace = 5f;
+    [Tooltip("Множитель расстояния space в паттернах Alternating и Double Spiral (1 = как раньше)")]
+    public float patternSpaceMult = 1f;
     public bool scaleWithSpeedSection = false;
     public float sectionSpeedMultiplier = 0.5f;
     public float playerMinSpeed = 435f;

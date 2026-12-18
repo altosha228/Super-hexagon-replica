@@ -22,6 +22,10 @@ public class Wall_spawner : MonoBehaviour
     public float firstWaveSpawnRange = 30f;
     public float waveGap = 5f;
 
+    [Header("Паттерны (расстояния)")]
+    public float gatesSpace = 5f;
+    public float patternSpaceMult = 1f;
+
     [Header("Wall preferences")]
     public Material material;
     public float base_thickness = 1f;
@@ -177,7 +181,7 @@ public class Wall_spawner : MonoBehaviour
     void pattern_random_gates(float spawnRange)
     {
         int repeats = Random.Range(2, 6);
-        float gates_space = 5f;
+        float gates_space = Mathf.Max(0.5f, gatesSpace);
         for (int r = 0; r < repeats; r++)
         {
             int freeSector = Random.Range(0, 6);
@@ -193,7 +197,7 @@ public class Wall_spawner : MonoBehaviour
     {
         int repeats = Random.Range(2, 6);
         int freeSector = Random.Range(0, 6);
-        float gates_space = 5f;
+        float gates_space = Mathf.Max(0.5f, gatesSpace);
         for (int r = 0; r < repeats; r++)
         {
             freeSector = (freeSector + 3) % 6;
@@ -212,7 +216,7 @@ public class Wall_spawner : MonoBehaviour
         int sector_3 = (sector + 3) % 6;
         int sector_4 = (sector + 4) % 6;
         float stick_thickness = base_thickness * 1.7f;
-        float space = stick_thickness * 2.5f;
+        float space = stick_thickness * 2.5f * Mathf.Max(0.1f, patternSpaceMult);
         int steps = 6;
         float sideLength = (steps - 1) * space + stick_thickness;
         for (int s = 0; s < 6; s++)
@@ -240,7 +244,7 @@ public class Wall_spawner : MonoBehaviour
         int startSector = Random.Range(0, 6);
         int dir = Random.value < 0.5f ? 1 : -1;
         int steps = Random.Range(4, 7);
-        float space = base_thickness * 3.5f;
+        float space = base_thickness * 3.5f * Mathf.Max(0.1f, patternSpaceMult);
 
         for (int i = 0; i < steps; i++)
         {
@@ -329,6 +333,8 @@ public class Wall_spawner : MonoBehaviour
         if (level == null) return;
 
         base_speed = level.base_speed;
+        gatesSpace = level.gatesSpace;
+        patternSpaceMult = level.patternSpaceMult;
         sectionSpeedMultiplier = level.sectionSpeedMultiplier;
         scaleSpeedWithSection = level.scaleWithSpeedSection;
     }

@@ -18,7 +18,7 @@ MonoBehaviour:
   colorMode: 0
   shimmerColors:
   - {r: 0.9511088, g: 1, b: 0, a: 1}
-  - {r: 0.9999104, g: 1, b: 0.995283, a: 1}
+  - {r: 1, g: 0.14725631, b: 0, a: 1}
   loopColors: 1
   colorTransitionSpeed: 1
   colorStepInterval: 2
@@ -34,12 +34,14 @@ MonoBehaviour:
   minTilt: -45
   maxTilt: 0
   maxYawAngle: 15
-  base_speed: 8
-  scaleWithSpeedSection: 0
-  sectionSpeedMultiplier: 0
-  playerMinSpeed: 435
+  base_speed: 5
+  gatesSpace: 10
+  patternSpaceMult: 1.5
+  scaleWithSpeedSection: 1
+  sectionSpeedMultiplier: 0.5
+  playerMinSpeed: 250
   minSpinSpeed: 35
-  maxSpinSpeed: 170
+  maxSpinSpeed: 120
   sectionWindowSec: 4
   minSectionSec: 6
   boundaryThreshold: 0.1
