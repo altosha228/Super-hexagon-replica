@@ -17,8 +17,8 @@ MonoBehaviour:
   music: {fileID: 8300000, guid: 8719392838b209c45944fa4b92102196, type: 3}
   colorMode: 0
   shimmerColors:
-  - {r: 1, g: 0.5215054, b: 0, a: 1}
-  - {r: 0, g: 1, b: 0.5277777, a: 1}
+  - {r: 1, g: 0.40315855, b: 0, a: 1}
+  - {r: 0, g: 1, b: 0.69730544, a: 1}
   loopColors: 1
   colorTransitionSpeed: 1
   colorStepInterval: 3

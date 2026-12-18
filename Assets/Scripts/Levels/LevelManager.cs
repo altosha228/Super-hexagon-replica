@@ -19,6 +19,11 @@ public class LevelManager : MonoBehaviour
     public Statistics statistics;
     public SongPickerUI songPicker;
     public MainMenuUI mainMenu;
+    public CustomLevelSettingsUI customSettingsUI;
+
+    [Header("Звуки меню")]
+    public AudioClip backClip;
+    public AudioClip switchClip;
 
     [Header("Панели и кнопки")]
     public GameObject levelMenuPanel;
@@ -30,6 +35,7 @@ public class LevelManager : MonoBehaviour
     public Button nextStageButton;          // стрелка вправо в StageSelectPanel
     public Button playStageButton;          // кнопка TAP TO START / PLAY в StageSelectPanel
     public Button backStageButton;          // кнопка BACK / MAIN MENU в StageSelectPanel
+    public Button customSettingsButton;     // кнопка EDIT / SETTINGS (только для Custom)
 
     [Header("Тексты выбора уровня")]
     public TMP_Text levelNameText;
@@ -72,7 +78,8 @@ public class LevelManager : MonoBehaviour
         Time.frameCount == lastClosedFrame ||
         startBlockTimer > 0f ||
         (songPicker != null && songPicker.BlockMenuStart) ||
-        (mainMenu != null && mainMenu.IsOpen);
+        (mainMenu != null && mainMenu.IsOpen) ||
+        (customSettingsUI != null && customSettingsUI.IsOpen);
 
     private int lastClosedFrame = -1;
     private float startBlockTimer;
@@ -123,7 +130,7 @@ public class LevelManager : MonoBehaviour
         CachePolygon(blackBannerPolygon);
 
         if (stageSelectButton != null)
-            stageSelectButton.onClick.AddListener(OpenStageSelect);
+            stageSelectButton.onClick.AddListener(OpenStageSelectFromLevelMenu);
         if (prevStageButton != null)
             prevStageButton.onClick.AddListener(PrevLevel);
         if (nextStageButton != null)
@@ -132,6 +139,8 @@ public class LevelManager : MonoBehaviour
             playStageButton.onClick.AddListener(PlayCurrentStage);
         if (backStageButton != null)
             backStageButton.onClick.AddListener(BackToLevelMenu);
+        if (customSettingsButton != null)
+            customSettingsButton.onClick.AddListener(OpenCustomSettings);
 
         if (stageSelectPanel != null)
             stageSelectPanel.SetActive(false);
@@ -182,8 +191,10 @@ public class LevelManager : MonoBehaviour
 
         if (!spawner.atLevelMenu) return;
 
-        // Пока открыто главное меню или выбор песни — не перехватываем клавиши меню уровня
-        if ((mainMenu != null && mainMenu.IsOpen) || (songPicker != null && songPicker.IsOpen))
+        // Пока открыто главное меню, выбор песни или настройки Custom — не перехватываем клавиши
+        if ((mainMenu != null && mainMenu.IsOpen) ||
+            (songPicker != null && songPicker.IsOpen) ||
+            (customSettingsUI != null && customSettingsUI.IsOpen))
             return;
 
         var kb = Keyboard.current;
@@ -192,7 +203,7 @@ public class LevelManager : MonoBehaviour
         if (!IsStageSelectOpen)
         {
             if (kb.escapeKey.wasPressedThisFrame)
-                OpenStageSelect();
+                OpenStageSelectFromLevelMenu();
             return;
         }
 
@@ -212,6 +223,49 @@ public class LevelManager : MonoBehaviour
         {
             PlayCurrentStage();
         }
+    }
+
+    public void OpenCustomSettings()
+    {
+        if (!IsStageSelectOpen || customSettingsUI == null) return;
+        if (!IsCurrentLevelCustom()) return;
+
+        if (switchClip != null)
+            MenuAudio.Play(switchClip);
+
+        customSettingsUI.OpenSettings();
+    }
+
+    public void RefreshCurrentStageVisuals()
+    {
+        if (currentLevelData == null) return;
+
+        if (gameEffects != null) gameEffects.ApplyLevel(currentLevelData);
+        if (spawner != null) spawner.ApplyLevel(currentLevelData);
+        if (player != null) player.ApplyLevel(currentLevelData);
+
+        RefreshStageUI(currentLevelData, smoothTheme: false);
+    }
+
+    bool IsCurrentLevelCustom()
+    {
+        if (currentLevelData == null) return false;
+        if (customSettingsUI != null && customSettingsUI.customLevel != null)
+            return currentLevelData == customSettingsUI.customLevel;
+
+        string n = string.IsNullOrEmpty(currentLevelData.levelName) ? currentLevelData.name : currentLevelData.levelName;
+        return string.Equals(n, "CUSTOM", System.StringComparison.OrdinalIgnoreCase);
+    }
+
+    public void OpenStageSelectFromLevelMenu()
+    {
+        if (IsStageSelectOpen || spawner == null || !spawner.atLevelMenu) return;
+        if (songPicker != null && songPicker.IsOpen) return;
+
+        if (backClip != null)
+            MenuAudio.Play(backClip);
+
+        OpenStageSelect();
     }
 
     public void OpenStageSelect()
@@ -237,6 +291,9 @@ public class LevelManager : MonoBehaviour
     public void BackToLevelMenu()
     {
         if (!IsStageSelectOpen) return;
+
+        if (backClip != null)
+            MenuAudio.Play(backClip);
 
         if (mainMenu != null)
         {
@@ -273,6 +330,9 @@ public class LevelManager : MonoBehaviour
         startBlockTimer = 0.15f;
         pendingLevelIndex = -1;
 
+        if (customSettingsUI != null && customSettingsUI.IsOpen)
+            customSettingsUI.CloseSettings();
+
         if (stageInfoAnim != null)
         {
             StopCoroutine(stageInfoAnim);
@@ -293,9 +353,11 @@ public class LevelManager : MonoBehaviour
     {
         if (levels == null || levels.Length <= 1 || direction == 0) return;
 
-        int baseIndex = pendingLevelIndex >= 0 ? pendingLevelIndex : currentIndex;
+        // Игнорируем инпут, пока текущее переключение уровня не завершится
+        if (pendingLevelIndex >= 0) return;
+
         int step = direction > 0 ? 1 : -1;
-        int nextIndex = ((baseIndex + step) % levels.Length + levels.Length) % levels.Length;
+        int nextIndex = ((currentIndex + step) % levels.Length + levels.Length) % levels.Length;
         pendingLevelIndex = nextIndex;
 
         ClearSelectedUI();
@@ -306,6 +368,10 @@ public class LevelManager : MonoBehaviour
             {
                 if (pendingLevelIndex != nextIndex) return;
                 pendingLevelIndex = -1;
+
+                if (switchClip != null)
+                    MenuAudio.Play(switchClip);
+
                 SelectLevel(nextIndex, smoothVisuals: false);
                 ResetStageInfoTransform();
             });
@@ -313,6 +379,10 @@ public class LevelManager : MonoBehaviour
         else
         {
             pendingLevelIndex = -1;
+
+            if (switchClip != null)
+                MenuAudio.Play(switchClip);
+
             SelectLevel(nextIndex, smoothVisuals: false);
             ResetStageInfoTransform();
         }
@@ -347,6 +417,9 @@ public class LevelManager : MonoBehaviour
         if (level == null) return;
 
         currentLevelData = level;
+
+        if (customSettingsButton != null)
+            customSettingsButton.gameObject.SetActive(IsCurrentLevelCustom());
 
         if (levelNameText != null)
             levelNameText.text = string.IsNullOrEmpty(level.levelName) ? level.name.ToUpperInvariant() : level.levelName;
