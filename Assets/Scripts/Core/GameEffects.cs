@@ -532,6 +532,9 @@ public class GameEffects : MonoBehaviour
         colorStepInterval = level.colorStepInterval;
         snapBlendDuration = level.snapBlendDuration;
 
+        bgBrightness = level.bgBrightness;
+        bgAltBrightness = level.bgAltBrightness;
+
         pulseColorOnDrop = level.pulseColorOnDrop;
         dropPulseStyle = level.dropPulseStyle;
         pulseAccentColor = level.pulseAccentColor;

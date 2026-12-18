@@ -80,10 +80,10 @@ public class IntensityAnalyzer : MonoBehaviour
         public string info;
     }
 
-    private readonly Dictionary<LevelData, BakedTrack> _cache = new Dictionary<LevelData, BakedTrack>();
-    private readonly HashSet<LevelData> _inProgress = new HashSet<LevelData>();
+    private readonly Dictionary<AudioClip, BakedTrack> _cache = new Dictionary<AudioClip, BakedTrack>();
+    private readonly HashSet<AudioClip> _inProgress = new HashSet<AudioClip>();
     private BakedTrack _current;
-    private LevelData _pendingLevel;
+    private AudioClip _pendingClip;
 
     void Awake()
     {
@@ -97,39 +97,57 @@ public class IntensityAnalyzer : MonoBehaviour
         }
     }
 
-    Settings GetSettings(LevelData level)
+    Settings GetSettings(AudioClip clip, LevelData level = null)
     {
-        foreach (var o in overrides)
-            if (o != null && o.level == level && o.settings != null)
-                return o.settings.Clone();
+        // Сначала ищем оверрайд по родному треку (чтобы трек звучал одинаково на любом уровне)
+        if (clip != null)
+        {
+            foreach (var o in overrides)
+                if (o != null && o.level != null && o.level.music == clip && o.settings != null)
+                    return o.settings.Clone();
+        }
+
+        // Если для этого трека нет своего оверрайда, проверяем по самому уровню
+        if (level != null)
+        {
+            foreach (var o in overrides)
+                if (o != null && o.level == level && o.level.music == clip && o.settings != null)
+                    return o.settings.Clone();
+        }
+
         return defaultSettings.Clone();
     }
 
     public void PrebakeAsync(LevelData level)
     {
-        if (level == null || level.music == null || _cache.ContainsKey(level) || _inProgress.Contains(level))
+        if (level == null || level.music == null) return;
+        PrebakeAsync(level.music, level);
+    }
+
+    public void PrebakeAsync(AudioClip clip, LevelData level = null)
+    {
+        if (clip == null || _cache.ContainsKey(clip) || _inProgress.Contains(clip))
             return;
 
-        AudioClip clip = level.music;
         int ch = clip.channels;
         int sr = clip.frequency;
         var data = new float[clip.samples * ch];
         clip.GetData(data, 0); // единственный вызов, который должен быть в главном потоке
 
-        Settings st = GetSettings(level);
+        Settings st = GetSettings(clip, level);
         string clipName = clip.name;
 
-        _inProgress.Add(level);
+        _inProgress.Add(clip);
 
         Task.Run(() => ComputeTrack(data, ch, sr, st))
             .ContinueWith(t =>
             {
-                _inProgress.Remove(level);
+                _inProgress.Remove(clip);
                 if (t.Status == TaskStatus.RanToCompletion && t.Result != null)
                 {
-                    _cache[level] = t.Result;
+                    _cache[clip] = t.Result;
                     Debug.Log($"IntensityAnalyzer [{clipName}]: {t.Result.info}");
-                    if (_pendingLevel == level)
+                    if (_pendingClip == clip)
                         _current = t.Result;
                 }
                 else if (t.IsFaulted)
@@ -141,17 +159,23 @@ public class IntensityAnalyzer : MonoBehaviour
 
     public void SetLevel(LevelData level)
     {
-        if (level == null) return;
-        _pendingLevel = level;
+        if (level == null || level.music == null) return;
+        SetClip(level.music, level);
+    }
 
-        if (_cache.TryGetValue(level, out var baked))
+    public void SetClip(AudioClip clip, LevelData settingsLevel = null)
+    {
+        if (clip == null) return;
+        _pendingClip = clip;
+
+        if (_cache.TryGetValue(clip, out var baked))
         {
             _current = baked;
         }
         else
         {
             _current = null;
-            PrebakeAsync(level);
+            PrebakeAsync(clip, settingsLevel);
         }
     }
 

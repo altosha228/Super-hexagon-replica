@@ -6,132 +6,255 @@ public class PolygonGraphic : MaskableGraphic
 {
     public enum Shape
     {
-        LeftSongPanel,   // левая чёрная трапеция со скосом справа
-        RightStatBar,    // ступенчатая плашка LAST / BEST
-        TopRightTab,     // кнопка STAGE SELECT сверху справа
-        BottomRetryBar   // нижняя трапеция PRESS ANY KEY TO RETRY
+        BottomRetryBar,
+        TopRightButton,
+        LeftSlantedPanel,
+        RightSlantedBar,
+        Parallelogram,
+        ArrowLeft,
+        ArrowRight
     }
 
-    public Shape shape = Shape.LeftSongPanel;
-    public float slant = 40f;
-    [Tooltip("Для RightStatBar: ширина тонкой левой части под слово LAST/BEST")]
-    public float stepX = 270f;
-    [Range(0.2f, 0.9f), Tooltip("Для RightStatBar: высота левой части от общей высоты")]
-    public float topHeightRatio = 0.58f;
+    [Header("Форма")]
+    public Shape shape = Shape.BottomRetryBar;
+    public float slant = 30f;
 
-    [Header("Обводка (для TopRightTab)")]
-    public float outlineWidth = 0f;
-    public Color outlineColor = new Color(1f, 0.92f, 0.4f, 0.9f);
+    [Header("Обводка")]
+    public float outlineThickness = 4f;
+    public Color outlineColor = Color.black;
 
     protected override void OnPopulateMesh(VertexHelper vh)
     {
         vh.Clear();
         Rect r = GetPixelAdjustedRect();
-        float x0 = r.xMin, x1 = r.xMax, y0 = r.yMin, y1 = r.yMax;
-        float w = r.width, h = r.height;
-        if (w <= 0.1f || h <= 0.1f) return;
 
-        Color32 fill = color;
+        if (r.width <= 0f || r.height <= 0f)
+            return;
 
         switch (shape)
         {
-            case Shape.LeftSongPanel:
-            {
-                float s = Mathf.Clamp(slant, 0f, w * 0.45f);
-                AddQuad(vh,
-                    new Vector2(x0, y1),
-                    new Vector2(x1 - s, y1),
-                    new Vector2(x1, y0),
-                    new Vector2(x0, y0), fill);
-                break;
-            }
-            case Shape.RightStatBar:
-            {
-                float s = Mathf.Clamp(slant, 0f, w * 0.25f);
-                float sx = Mathf.Clamp(stepX, s, w - s);
-                float yMid = y1 - h * topHeightRatio;
-
-                // Верхняя полоса на всю ширину
-                AddQuad(vh,
-                    new Vector2(x0, y1),
-                    new Vector2(x1, y1),
-                    new Vector2(x1, yMid),
-                    new Vector2(x0 + s, yMid), fill);
-
-                // Нижний уступ справа под крупное число
-                AddQuad(vh,
-                    new Vector2(x0 + sx, yMid),
-                    new Vector2(x1, yMid),
-                    new Vector2(x1, y0),
-                    new Vector2(x0 + sx + s, y0), fill);
-                break;
-            }
-            case Shape.TopRightTab:
-            {
-                float s = Mathf.Clamp(slant, 0f, w * 0.45f);
-                float ow = Mathf.Clamp(outlineWidth, 0f, Mathf.Min(w, h) * 0.25f);
-
-                if (ow > 0.01f)
-                {
-                    Color32 oc = outlineColor;
-                    float xLeftMid = x0 + s * (1f - ow / h);
-
-                    // Нижняя обводка
-                    AddQuad(vh,
-                        new Vector2(xLeftMid, y0 + ow),
-                        new Vector2(x1, y0 + ow),
-                        new Vector2(x1, y0),
-                        new Vector2(x0 + s, y0), oc);
-
-                    // Левая диагональная обводка
-                    AddQuad(vh,
-                        new Vector2(x0, y1),
-                        new Vector2(x0 + ow, y1),
-                        new Vector2(xLeftMid + ow, y0 + ow),
-                        new Vector2(xLeftMid, y0 + ow), oc);
-
-                    // Основная заливка без наложения на обводку
-                    AddQuad(vh,
-                        new Vector2(x0 + ow, y1),
-                        new Vector2(x1, y1),
-                        new Vector2(x1, y0 + ow),
-                        new Vector2(xLeftMid + ow, y0 + ow), fill);
-                }
-                else
-                {
-                    AddQuad(vh,
-                        new Vector2(x0, y1),
-                        new Vector2(x1, y1),
-                        new Vector2(x1, y0),
-                        new Vector2(x0 + s, y0), fill);
-                }
-                break;
-            }
             case Shape.BottomRetryBar:
-            {
-                float s = Mathf.Clamp(slant, 0f, w * 0.45f);
-                AddQuad(vh,
-                    new Vector2(x0 + s, y1),
-                    new Vector2(x1 - s, y1),
-                    new Vector2(x1, y0),
-                    new Vector2(x0, y0), fill);
+                DrawBottomRetryBar(vh, r, slant, outlineThickness, color, outlineColor);
                 break;
-            }
+
+            case Shape.TopRightButton:
+                DrawTopRightButton(vh, r, slant, outlineThickness, color, outlineColor);
+                break;
+
+            case Shape.LeftSlantedPanel:
+                DrawLeftSlantedPanel(vh, r, slant, outlineThickness, color, outlineColor);
+                break;
+
+            case Shape.RightSlantedBar:
+                DrawRightSlantedBar(vh, r, slant, outlineThickness, color, outlineColor);
+                break;
+
+            case Shape.Parallelogram:
+                DrawParallelogram(vh, r, slant, outlineThickness, color, outlineColor);
+                break;
+
+            case Shape.ArrowLeft:
+                DrawArrow(vh, r, pointRight: false, color);
+                break;
+
+            case Shape.ArrowRight:
+                DrawArrow(vh, r, pointRight: true, color);
+                break;
         }
     }
 
-    static void AddQuad(VertexHelper vh, Vector2 p0, Vector2 p1, Vector2 p2, Vector2 p3, Color32 col)
+    // Трапеция (для RetryBar и TapToStartBtn)
+    static void DrawBottomRetryBar(VertexHelper vh, Rect r, float slant, float outline, Color fillColor, Color borderColor)
     {
-        int i = vh.currentVertCount;
+        float s = Mathf.Clamp(slant, -r.width * 0.45f, r.width * 0.45f);
+        float topInset = Mathf.Max(0f, s);
+        float botInset = Mathf.Max(0f, -s);
+
+        AddOutlinedQuad(
+            vh,
+            new Vector2(r.xMin + botInset, r.yMin),
+            new Vector2(r.xMin + topInset, r.yMax),
+            new Vector2(r.xMax - topInset, r.yMax),
+            new Vector2(r.xMax - botInset, r.yMin),
+            outline,
+            fillColor,
+            borderColor
+        );
+    }
+
+    // Скошенная кнопка в правом верхнем углу (StageSelectBtn / BackBtn)
+    static void DrawTopRightButton(VertexHelper vh, Rect r, float slant, float outline, Color fillColor, Color borderColor)
+    {
+        float s = Mathf.Clamp(Mathf.Abs(slant), 0f, r.width * 0.45f);
+
+        AddOutlinedQuad(
+            vh,
+            new Vector2(r.xMin + s, r.yMin),
+            new Vector2(r.xMin, r.yMax),
+            new Vector2(r.xMax, r.yMax),
+            new Vector2(r.xMax, r.yMin),
+            outline,
+            fillColor,
+            borderColor
+        );
+    }
+
+    // Левая панель (LeftSongPanel)
+    static void DrawLeftSlantedPanel(VertexHelper vh, Rect r, float slant, float outline, Color fillColor, Color borderColor)
+    {
+        float s = Mathf.Clamp(Mathf.Abs(slant), 0f, r.width * 0.45f);
+
+        AddOutlinedQuad(
+            vh,
+            new Vector2(r.xMin, r.yMin),
+            new Vector2(r.xMin, r.yMax),
+            new Vector2(r.xMax, r.yMax),
+            new Vector2(r.xMax - s, r.yMin),
+            outline,
+            fillColor,
+            borderColor
+        );
+    }
+
+    // Правые плашки (LastBar / BestBar)
+    static void DrawRightSlantedBar(VertexHelper vh, Rect r, float slant, float outline, Color fillColor, Color borderColor)
+    {
+        float s = Mathf.Clamp(Mathf.Abs(slant), 0f, r.width * 0.45f);
+
+        AddOutlinedQuad(
+            vh,
+            new Vector2(r.xMin, r.yMin),
+            new Vector2(r.xMin + s, r.yMax),
+            new Vector2(r.xMax, r.yMax),
+            new Vector2(r.xMax, r.yMin),
+            outline,
+            fillColor,
+            borderColor
+        );
+    }
+
+    // Параллелограмм (PrevStageBtn / NextStageBtn)
+    static void DrawParallelogram(VertexHelper vh, Rect r, float slant, float outline, Color fillColor, Color borderColor)
+    {
+        float s = Mathf.Clamp(slant, -r.width * 0.45f, r.width * 0.45f);
+        float shiftRight = Mathf.Max(0f, s);
+        float shiftLeft = Mathf.Max(0f, -s);
+
+        AddOutlinedQuad(
+            vh,
+            new Vector2(r.xMin + shiftLeft, r.yMin),
+            new Vector2(r.xMin + shiftRight, r.yMax),
+            new Vector2(r.xMax - shiftLeft, r.yMax),
+            new Vector2(r.xMax - shiftRight, r.yMin),
+            outline,
+            fillColor,
+            borderColor
+        );
+    }
+
+    // Полая рамка из 4 полос + отдельная внутренняя заливка (прозрачность фона не смешивается с обводкой)
+    static void AddOutlinedQuad(
+        VertexHelper vh,
+        Vector2 bl, Vector2 tl, Vector2 tr, Vector2 br,
+        float outline,
+        Color fillColor, Color borderColor)
+    {
+        if (outline <= 0f)
+        {
+            AddQuad(vh, bl, tl, tr, br, fillColor);
+            return;
+        }
+
+        Vector2[] p = { bl, tl, tr, br };
+        Vector2[] lineOrigin = new Vector2[4];
+        Vector2[] lineDir = new Vector2[4];
+
+        for (int i = 0; i < 4; i++)
+        {
+            Vector2 edge = p[(i + 1) % 4] - p[i];
+            float len = edge.magnitude;
+            Vector2 dir = len > 0.0001f ? edge / len : Vector2.right;
+            // Для обхода по часовой стрелке (bl -> tl -> tr -> br) внутренняя нормаль = (dir.y, -dir.x)
+            Vector2 inwardNormal = new Vector2(dir.y, -dir.x);
+
+            lineOrigin[i] = p[i] + inwardNormal * outline;
+            lineDir[i] = dir;
+        }
+
+        Vector2 ibl = IntersectLines(lineOrigin[3], lineDir[3], lineOrigin[0], lineDir[0], bl);
+        Vector2 itl = IntersectLines(lineOrigin[0], lineDir[0], lineOrigin[1], lineDir[1], tl);
+        Vector2 itr = IntersectLines(lineOrigin[1], lineDir[1], lineOrigin[2], lineDir[2], tr);
+        Vector2 ibr = IntersectLines(lineOrigin[2], lineDir[2], lineOrigin[3], lineDir[3], br);
+
+        // Если обводка слишком толстая и съедает всю фигуру — рисуем только внешний контур
+        if (ibl.x >= ibr.x || itl.x >= itr.x || ibl.y >= itl.y || ibr.y >= itr.y)
+        {
+            AddQuad(vh, bl, tl, tr, br, borderColor);
+            return;
+        }
+
+        // 4 отдельные грани рамки (без перекрытия центра)
+        AddQuad(vh, bl, tl, itl, ibl, borderColor); // левая
+        AddQuad(vh, tl, tr, itr, itl, borderColor); // верхняя
+        AddQuad(vh, tr, br, ibr, itr, borderColor); // правая
+        AddQuad(vh, br, bl, ibl, ibr, borderColor); // нижняя
+
+        // Внутренняя заливка
+        if (fillColor.a > 0f)
+            AddQuad(vh, ibl, itl, itr, ibr, fillColor);
+    }
+
+    static Vector2 IntersectLines(Vector2 p1, Vector2 d1, Vector2 p2, Vector2 d2, Vector2 fallback)
+    {
+        float denom = d1.x * d2.y - d1.y * d2.x;
+        if (Mathf.Abs(denom) < 0.0001f)
+            return fallback;
+
+        Vector2 diff = p2 - p1;
+        float t = (diff.x * d2.y - diff.y * d2.x) / denom;
+        return p1 + d1 * t;
+    }
+
+    // Стрелка влево/вправо
+    static void DrawArrow(VertexHelper vh, Rect r, bool pointRight, Color col)
+    {
+        float cx = r.center.x;
+        float cy = r.center.y;
+        float hw = r.width * 0.5f;
+        float hh = r.height * 0.5f;
+        float shaftH = hh * 0.45f;
+        float headX = pointRight ? (cx + hw * 0.1f) : (cx - hw * 0.1f);
+        float tipX = pointRight ? (cx + hw) : (cx - hw);
+        float backX = pointRight ? (cx - hw) : (cx + hw);
+
+        AddQuad(
+            vh,
+            new Vector2(backX, cy - shaftH),
+            new Vector2(backX, cy + shaftH),
+            new Vector2(headX, cy + shaftH),
+            new Vector2(headX, cy - shaftH),
+            col
+        );
+
+        int idx = vh.currentVertCount;
         UIVertex v = UIVertex.simpleVert;
         v.color = col;
+        v.position = new Vector2(headX, cy - hh); vh.AddVert(v);
+        v.position = new Vector2(headX, cy + hh); vh.AddVert(v);
+        v.position = new Vector2(tipX, cy); vh.AddVert(v);
+        vh.AddTriangle(idx, idx + 1, idx + 2);
+    }
 
-        v.position = p0; vh.AddVert(v);
-        v.position = p1; vh.AddVert(v);
-        v.position = p2; vh.AddVert(v);
-        v.position = p3; vh.AddVert(v);
-
-        vh.AddTriangle(i, i + 1, i + 2);
-        vh.AddTriangle(i, i + 2, i + 3);
+    static void AddQuad(VertexHelper vh, Vector2 bl, Vector2 tl, Vector2 tr, Vector2 br, Color col)
+    {
+        int idx = vh.currentVertCount;
+        UIVertex v = UIVertex.simpleVert;
+        v.color = col;
+        v.position = bl; vh.AddVert(v);
+        v.position = tl; vh.AddVert(v);
+        v.position = tr; vh.AddVert(v);
+        v.position = br; vh.AddVert(v);
+        vh.AddTriangle(idx, idx + 1, idx + 2);
+        vh.AddTriangle(idx, idx + 2, idx + 3);
     }
 }

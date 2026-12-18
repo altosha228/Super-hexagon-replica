@@ -11,6 +11,7 @@ public class Wall_spawner : MonoBehaviour
     public Map map;
     public Player player;
     public GameEffects gameEffects;
+    public LevelManager levelManager;
 
     [Header("трекинг")]
     private float waveMaxROut;
@@ -56,7 +57,7 @@ public class Wall_spawner : MonoBehaviour
                 atLevelMenu = true;
             }
 
-            if (atLevelMenu && gameOverTimer >= deathFreezeDuration + menuInputDelay && IsControlKeyPressed())
+            if (atLevelMenu && (levelManager == null || !levelManager.BlockMenuStart) && gameOverTimer >= deathFreezeDuration + menuInputDelay && IsControlKeyPressed())
             {
                 RestartGame();
             }

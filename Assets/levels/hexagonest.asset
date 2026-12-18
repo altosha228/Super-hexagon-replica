@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ba0a570aaa97f534a818aae5c8523b8a, type: 3}
   m_Name: hexagonest
   m_EditorClassIdentifier: Assembly-CSharp::LevelData
-  levelName: hexagonest
-  difficulty: hardest
+  levelName: HEXAGONEST
+  difficulty: HARDEST
   music: {fileID: 8300000, guid: b528c1f8a8c31734daa66773ad64883c, type: 3}
   colorMode: 1
   shimmerColors:
@@ -25,6 +25,14 @@ MonoBehaviour:
   colorTransitionSpeed: 1
   colorStepInterval: 3
   snapBlendDuration: 0.08
+  bgBrightness: 0.22
+  bgAltBrightness: 0.09
+  innerFillMult: 0.18
+  pulseColorOnDrop: 0
+  dropPulseStyle: 1
+  pulseAccentColor: {r: 1, g: 1, b: 1, a: 1}
+  pulseSectionThreshold: 0.65
+  pulseColorStrength: 0.65
   minTilt: 0
   maxTilt: 0
   maxYawAngle: 0
@@ -39,3 +47,14 @@ MonoBehaviour:
   boundaryThreshold: 0.1
   leadSec: 0.12
   releaseSec: 0.5
+  titleColorMode: 2
+  titleSolidColor: {r: 1, g: 1, b: 1, a: 1}
+  titleSwitchSpeed: 4
+  themeUsePalette: 0
+  themeSolidColor: {r: 0.5762441, g: 1, b: 0.25943398, a: 1}
+  themeFillBrightness: 0.45
+  themeOutlineBrightness: 1
+  showPrevNextOutline: 1
+  showPlayOutline: 1
+  showBackOutline: 1
+  showBlackBannerOutline: 0

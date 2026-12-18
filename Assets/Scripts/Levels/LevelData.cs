@@ -37,6 +37,11 @@ public class LevelData : ScriptableObject
     [Tooltip("Длительность резкого перехода в секундах (0 = мгновенно, 0.08 = быстрый щелчок)")]
     public float snapBlendDuration = 0.08f;
 
+    [Header("Яркость сегментов и центра (от цвета стен)")]
+    [Range(0f, 1f)] public float bgBrightness = 0.22f;
+    [Range(0f, 1f)] public float bgAltBrightness = 0.09f;
+    [Range(0f, 1f)] public float innerFillMult = 0.18f;
+
     [Header("Пульс цвета на дропе (опция)")]
     public bool pulseColorOnDrop = false;
     public DropPulseColorStyle dropPulseStyle = DropPulseColorStyle.BrightnessBoost;
@@ -65,4 +70,30 @@ public class LevelData : ScriptableObject
     public float boundaryThreshold = 0.10f;
     public float leadSec = 0.12f;
     public float releaseSec = 0.5f;
+
+    public enum TitleColorMode
+    {
+        Solid,          // сплошной цвет (titleSolidColor)
+        SmoothPalette,  // плавно переливается вместе с палитрой
+        SwitchPalette   // резко переключается по цветам палитры shimmerColors
+    }
+
+    [Header("Стиль UI выбора уровня")]
+    public TitleColorMode titleColorMode = TitleColorMode.Solid;
+    public Color titleSolidColor = Color.white;
+    [Tooltip("Переключений цвета в секунду для режима SwitchPalette")]
+    public float titleSwitchSpeed = 2f;
+
+    [Header("Цвет плашек и фона (StageSelectPanel)")]
+    [Tooltip("Включено: плашки, обводки и фон переливаются палитрой. Выключено: сплошной цвет ниже")]
+    public bool themeUsePalette = true;
+    public Color themeSolidColor = Color.white;
+    [Range(0f, 1.5f)] public float themeFillBrightness = 0.45f;
+    [Range(0f, 1.5f)] public float themeOutlineBrightness = 1f;
+
+    [Header("Обводки кнопок (StageSelectPanel)")]
+    public bool showPrevNextOutline = true;
+    public bool showPlayOutline = true;
+    public bool showBackOutline = true;
+    public bool showBlackBannerOutline = true;
 }

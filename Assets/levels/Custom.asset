@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ba0a570aaa97f534a818aae5c8523b8a, type: 3}
   m_Name: Custom
   m_EditorClassIdentifier: Assembly-CSharp::LevelData
-  levelName: custom
-  difficulty: custom
+  levelName: CUSTOM
+  difficulty: CUSTOM
   music: {fileID: 8300000, guid: 3832ed2806f245945982ca38d4773070, type: 3}
   colorMode: 0
   shimmerColors:
@@ -25,6 +25,9 @@ MonoBehaviour:
   colorTransitionSpeed: 0.25
   colorStepInterval: 0.25
   snapBlendDuration: 0.08
+  bgBrightness: 0.22
+  bgAltBrightness: 0.09
+  innerFillMult: 0.18
   pulseColorOnDrop: 1
   dropPulseStyle: 2
   pulseAccentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -44,3 +47,14 @@ MonoBehaviour:
   boundaryThreshold: 0.1
   leadSec: 0.12
   releaseSec: 0.5
+  titleColorMode: 0
+  titleSolidColor: {r: 1, g: 1, b: 1, a: 1}
+  titleSwitchSpeed: 2
+  themeUsePalette: 1
+  themeSolidColor: {r: 1, g: 1, b: 1, a: 1}
+  themeFillBrightness: 0.45
+  themeOutlineBrightness: 1
+  showPrevNextOutline: 1
+  showPlayOutline: 1
+  showBackOutline: 1
+  showBlackBannerOutline: 1
