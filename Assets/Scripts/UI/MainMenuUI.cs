@@ -13,12 +13,14 @@ public class MainMenuUI : MonoBehaviour
     public GameObject levelMenuPanel;
     public Button tapToStartButton;
     public Button optionsButton;
+    public Button quitButton;
     public OptionsUI optionsUI;
 
     [Header("Звуки меню")]
     public AudioClip introClip;
     public AudioClip enterClip;
     public AudioClip switchClip;
+    public AudioClip backClip;
     public bool playIntroOnStart = true;
 
     [Header("Вращающийся фон (6 секторов)")]
@@ -68,6 +70,9 @@ public class MainMenuUI : MonoBehaviour
 
         if (optionsButton != null)
             optionsButton.onClick.AddListener(OnOptionsClicked);
+
+        if (quitButton != null)
+            quitButton.onClick.AddListener(OnQuitClicked);
     }
 
     void OnDisable()
@@ -239,6 +244,23 @@ public class MainMenuUI : MonoBehaviour
         }
 
         optionsUI.OpenOptions();
+    }
+
+    public void OnQuitClicked()
+    {
+        if (!IsOpen) { Log("QUIT проигнорирован: главное меню не открыто"); return; }
+        if (OptionsOpen) { Log("QUIT проигнорирован: открыты настройки"); return; }
+
+        if (backClip != null)
+            MenuAudio.Play(backClip);
+
+        Log("выход из игры");
+
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
     }
 
     void Log(string msg)

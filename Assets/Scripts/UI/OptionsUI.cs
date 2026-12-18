@@ -26,6 +26,7 @@ public class OptionsUI : MonoBehaviour
     private const string PrefsVolume = "Opt_MasterVolume";
     private const string PrefsFullscreen = "Opt_Fullscreen";
     private const string PrefsVsync = "Opt_VSync";
+    private const int FallbackTargetFps = 144;
 
     private bool _inited;
     private bool _openedByUser; // панель открыл пользователь (Start не должен её прятать)
@@ -36,10 +37,35 @@ public class OptionsUI : MonoBehaviour
     {
         if (PlayerPrefs.HasKey(PrefsVolume))
             AudioListener.volume = Mathf.Clamp01(PlayerPrefs.GetFloat(PrefsVolume, 1f));
-        if (PlayerPrefs.HasKey(PrefsFullscreen))
-            Screen.fullScreen = PlayerPrefs.GetInt(PrefsFullscreen, 1) == 1;
-        if (PlayerPrefs.HasKey(PrefsVsync))
-            QualitySettings.vSyncCount = PlayerPrefs.GetInt(PrefsVsync, 1) == 1 ? 1 : 0;
+
+        bool fullscreen = PlayerPrefs.HasKey(PrefsFullscreen)
+            ? PlayerPrefs.GetInt(PrefsFullscreen, 1) == 1
+            : Screen.fullScreen;
+        ApplyFullscreenMode(fullscreen);
+
+        // По умолчанию VSync выключен, чтобы в .exe не резало FPS вдвое
+        bool vsyncOn = PlayerPrefs.GetInt(PrefsVsync, 0) == 1;
+        QualitySettings.vSyncCount = vsyncOn ? 1 : 0;
+        ApplyFrameRate(vsyncOn);
+    }
+
+    static void ApplyFullscreenMode(bool fullscreen)
+    {
+        Screen.fullScreenMode = fullscreen
+            ? FullScreenMode.FullScreenWindow
+            : FullScreenMode.Windowed;
+    }
+
+    static void ApplyFrameRate(bool vsyncOn)
+    {
+        if (vsyncOn)
+        {
+            Application.targetFrameRate = -1;
+            return;
+        }
+
+        int refresh = Mathf.RoundToInt((float)Screen.currentResolution.refreshRateRatio.value);
+        Application.targetFrameRate = refresh >= 60 && refresh <= 240 ? refresh : FallbackTargetFps;
     }
 
     void Awake()
@@ -121,7 +147,7 @@ public class OptionsUI : MonoBehaviour
         UpdateVolumeLabel(AudioListener.volume);
 
         if (fullscreenToggle != null)
-            fullscreenToggle.SetIsOnWithoutNotify(Screen.fullScreen);
+            fullscreenToggle.SetIsOnWithoutNotify(Screen.fullScreenMode != FullScreenMode.Windowed);
 
         if (vsyncToggle != null)
             vsyncToggle.SetIsOnWithoutNotify(QualitySettings.vSyncCount > 0);
@@ -136,13 +162,14 @@ public class OptionsUI : MonoBehaviour
 
     void OnFullscreenChanged(bool isOn)
     {
-        Screen.fullScreen = isOn;
+        ApplyFullscreenMode(isOn);
         PlayerPrefs.SetInt(PrefsFullscreen, isOn ? 1 : 0);
     }
 
     void OnVsyncChanged(bool isOn)
     {
         QualitySettings.vSyncCount = isOn ? 1 : 0;
+        ApplyFrameRate(isOn);
         PlayerPrefs.SetInt(PrefsVsync, isOn ? 1 : 0);
     }
 
