@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 public class Wall_spawner : MonoBehaviour
@@ -92,14 +93,25 @@ public class Wall_spawner : MonoBehaviour
 
     bool IsControlKeyPressed()
     {
-        if (Keyboard.current == null) return false;
+        bool keyPressed = Keyboard.current != null && (
+            Keyboard.current.leftArrowKey.wasPressedThisFrame ||
+            Keyboard.current.rightArrowKey.wasPressedThisFrame ||
+            Keyboard.current.aKey.wasPressedThisFrame ||
+            Keyboard.current.dKey.wasPressedThisFrame ||
+            Keyboard.current.spaceKey.wasPressedThisFrame ||
+            Keyboard.current.enterKey.wasPressedThisFrame
+        );
 
-        return Keyboard.current.leftArrowKey.wasPressedThisFrame ||
-               Keyboard.current.rightArrowKey.wasPressedThisFrame ||
-               Keyboard.current.aKey.wasPressedThisFrame ||
-               Keyboard.current.dKey.wasPressedThisFrame ||
-               Keyboard.current.spaceKey.wasPressedThisFrame ||
-               Keyboard.current.enterKey.wasPressedThisFrame;
+        bool touchPressed = false;
+        if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame)
+        {
+            int touchId = Touchscreen.current.primaryTouch.touchId.ReadValue();
+            bool overUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject(touchId);
+            if (!overUI)
+                touchPressed = true;
+        }
+
+        return keyPressed || touchPressed;
     }
 
     public void RestartGame()

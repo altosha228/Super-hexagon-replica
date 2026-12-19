@@ -70,11 +70,32 @@ public class Player : MonoBehaviour
 
     void Update()
     {
-        if (isDead || Keyboard.current == null) return;
+        if (isDead) return;
 
         float direction = 0f;
-        if (Keyboard.current.leftArrowKey.isPressed || Keyboard.current.aKey.isPressed) direction += 1f;
-        if (Keyboard.current.rightArrowKey.isPressed || Keyboard.current.dKey.isPressed) direction += -1f;
+
+        if (Keyboard.current != null)
+        {
+            if (Keyboard.current.leftArrowKey.isPressed || Keyboard.current.aKey.isPressed) direction += 1f;
+            if (Keyboard.current.rightArrowKey.isPressed || Keyboard.current.dKey.isPressed) direction += -1f;
+        }
+
+        if (Touchscreen.current != null)
+        {
+            float halfWidth = Screen.width * 0.5f;
+            var touches = Touchscreen.current.touches;
+            for (int i = 0; i < touches.Count; i++)
+            {
+                var touch = touches[i];
+                if (!touch.press.isPressed) continue;
+
+                float x = touch.position.ReadValue().x;
+                if (x < halfWidth) direction += 1f;
+                else direction += -1f;
+            }
+        }
+
+        direction = Mathf.Clamp(direction, -1f, 1f);
 
         float currentSpeed = (scaleSpeedWithWalls && spawner != null)
             ? Mathf.Max(minSpeed, spawner.CurrentWallSpeed * degreesPerWallUnit)

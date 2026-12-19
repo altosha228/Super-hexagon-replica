@@ -1200,6 +1200,9 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 1620284904}
     m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 3984594869212489605, guid: 2bd5b1896e869a243a703465b40088b6, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2057241098}
     - targetCorrespondingSourceObject: {fileID: 3244382961245739650, guid: 2bd5b1896e869a243a703465b40088b6, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1524897486}
@@ -5976,8 +5979,8 @@ MonoBehaviour:
   mat_Foreground: {fileID: 2100000, guid: 8fefa256a2d7e7442a3a8e5473cd5f84, type: 2}
   mat_Background: {fileID: 2100000, guid: 935b7f6e430ec5e44aa6b6f13ab1d82a, type: 2}
   mat_BackgroundAlt: {fileID: 2100000, guid: 6f06dbfb8e4ca674ba2b4f4452e62bbb, type: 2}
-  rIn: 0.88
-  rOut: 1
+  rIn: 1.25
+  rOut: 1.4
   baseCoreScale: 1
   coreTransform: {fileID: 0}
   rIn_sectors: 0
@@ -6173,7 +6176,7 @@ MonoBehaviour:
   gatesSpace: 5
   patternSpaceMult: 1
   material: {fileID: 2100000, guid: 8fefa256a2d7e7442a3a8e5473cd5f84, type: 2}
-  base_thickness: 1
+  base_thickness: 1.2
   base_speed: 8
   sectionSpeedMultiplier: 0.5
   speedSmooth: 8
@@ -6195,8 +6198,8 @@ MonoBehaviour:
   spawner: {fileID: 548359078}
   map: {fileID: 548359074}
   mat_Foreground: {fileID: 2100000, guid: 8fefa256a2d7e7442a3a8e5473cd5f84, type: 2}
-  side: 0.25
-  radius: 1.4
+  side: 0.42
+  radius: 2
   angle: 0
   maxTilt: 30
   tiltSpeed: 20
@@ -13406,7 +13409,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: -2.460022, y: -6.5}
+  m_AnchoredPosition: {x: -2.460083, y: -6.5}
   m_SizeDelta: {x: 296.68, y: 90}
   m_Pivot: {x: 0, y: 0}
 --- !u!114 &1347449155
@@ -21154,6 +21157,25 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2052593267}
   m_CullTransparentMesh: 1
+--- !u!1 &2057241094 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 3984594869212489605, guid: 2bd5b1896e869a243a703465b40088b6, type: 3}
+  m_PrefabInstance: {fileID: 86922583}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &2057241098
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2057241094}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 873c7a1f6e4b76141ba0b9a0a1c02362, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AndroidSliderScaler
+  handleScale: 2.93
+  trackHeightMult: 2.08
 --- !u!1 &2062347622
 GameObject:
   m_ObjectHideFlags: 0

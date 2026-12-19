@@ -18,14 +18,14 @@ MonoBehaviour:
   colorMode: 0
   shimmerColors:
   - {r: 1, g: 0.40315855, b: 0, a: 1}
-  - {r: 0, g: 1, b: 0.69730544, a: 1}
+  - {r: 0, g: 1, b: 0.28607988, a: 1}
   loopColors: 1
   colorTransitionSpeed: 1
   colorStepInterval: 3
   snapBlendDuration: 0.08
-  bgBrightness: 0.127
-  bgAltBrightness: 0
-  innerFillMult: 0
+  bgBrightness: 0.007
+  bgAltBrightness: 0.169
+  innerFillMult: 0.014
   pulseColorOnDrop: 0
   dropPulseStyle: 1
   pulseAccentColor: {r: 1, g: 1, b: 1, a: 1}
@@ -57,4 +57,4 @@ MonoBehaviour:
   showPrevNextOutline: 0
   showPlayOutline: 0
   showBackOutline: 0
-  showBlackBannerOutline: 0
+  showBlackBannerOutline: 1

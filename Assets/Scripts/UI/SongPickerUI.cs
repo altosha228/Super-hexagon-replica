@@ -18,7 +18,7 @@ public class SongPickerUI : MonoBehaviour
     public GameObject songPickerPanel;
     public Button selectSongButton;       // кнопка SelectSongBtn в LeftSongPanel
     public Button closeButton;            // кнопка CloseBtn в SongPickerPanel
-    public Button addFromDeviceButton;    // опционально: кнопка выбора файла с ПК
+    public Button addFromDeviceButton;    // опционально: кнопка выбора файла с устройства
     public Transform songListContent;     // объект SongList
     public Button songItemTemplate;       // шаблон SongItemTemplate (выключенный)
     public TMP_Text songTitleText;        // текст SongTitleText в LeftSongPanel
@@ -252,21 +252,37 @@ public class SongPickerUI : MonoBehaviour
 
     public void BrowseAndAddDeviceTrack()
     {
-        string path = DeviceMusicLoader.OpenWindowsAudioFileDialog();
-        if (string.IsNullOrEmpty(path)) return;
-
-        if (!DeviceMusicLoader.IsSupportedAudioFile(path))
+        DeviceMusicLoader.PickAudioFile(path =>
         {
-            Debug.LogWarning($"[SongPickerUI] Неподдерживаемый формат: {Path.GetExtension(path)}. Выбери .mp3, .wav или .ogg");
-            return;
-        }
+            if (string.IsNullOrEmpty(path))
+            {
+                UpdateTitleText("ERR: EMPTY PATH");
+                return;
+            }
 
-        LoadEntries();
-        SongEntry entry = AddExternalEntry(path);
-        if (entry == null) return;
+            if (!DeviceMusicLoader.IsSupportedAudioFile(path))
+            {
+                UpdateTitleText("ERR EXT: " + Path.GetExtension(path));
+                return;
+            }
 
-        BuildList();
-        SelectEntry(entry, closeAfter: true);
+            if (!File.Exists(path))
+            {
+                UpdateTitleText("ERR: NO FILE");
+                return;
+            }
+
+            LoadEntries();
+            SongEntry entry = AddExternalEntry(path);
+            if (entry == null)
+            {
+                UpdateTitleText("ERR: ADD FAIL");
+                return;
+            }
+
+            BuildList();
+            SelectEntry(entry, closeAfter: true);
+        });
     }
 
     public void SelectSong(AudioClip clip)

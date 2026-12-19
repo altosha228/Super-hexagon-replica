@@ -103,6 +103,14 @@ public class OptionsUI : MonoBehaviour
         // Но если её уже открыл пользователь (Start выполнился после первого включения), не трогаем.
         if (!_openedByUser && optionsPanel != null && optionsPanel.activeSelf)
             optionsPanel.SetActive(false);
+
+        #if UNITY_ANDROID && !UNITY_EDITOR
+        if (fullscreenToggle != null)
+            fullscreenToggle.transform.parent.gameObject.SetActive(false);
+
+        if (vsyncToggle != null)
+            vsyncToggle.transform.parent.gameObject.SetActive(false);
+        #endif
     }
 
     void Update()
